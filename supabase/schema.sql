@@ -213,3 +213,7 @@ grant select, insert, update, delete on
   public.profiles, public.group_carts, public.group_cart_members,
   public.group_cart_items, public.orders, public.order_items, public.favorites
   to authenticated;
+
+
+-- Checkout: one order per paid Stripe Checkout Session (also makes confirming twice harmless).
+alter table public.orders add column if not exists stripe_session_id text unique;

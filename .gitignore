@@ -46,3 +46,4 @@ example
 
 # Local binaries
 *.apk
+supabase/.temp/

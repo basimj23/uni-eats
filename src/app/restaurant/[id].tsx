@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, FlatList, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { MenuItemCard, finalPrice, type MenuItem } from "../../../components/MenuItemCard";
 import { confirm } from "../../../lib/notify";
@@ -18,6 +18,7 @@ export default function Restaurant() {
   const [minProtein, setMinProtein] = useState("");
   const [maxCalories, setMaxCalories] = useState("");
   const cart = useCartStore();
+  const router = useRouter();
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["menu", id],
@@ -97,6 +98,7 @@ export default function Restaurant() {
         <View style={styles.cartBar}>
           <Text style={styles.cartText}>Cart: {count} item(s) · €{total.toFixed(2)}</Text>
           <Button title="Clear" onPress={cart.clear} />
+          <Button title="Checkout" onPress={() => router.push("/checkout")} />
         </View>
       )}
     </View>
