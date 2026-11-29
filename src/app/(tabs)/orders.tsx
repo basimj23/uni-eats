@@ -98,7 +98,7 @@ export default function Orders() {
           </View>
           <Text style={text.body}>{o.order_items.map((i) => `${i.quantity} × ${i.menu_items?.name ?? "item"}`).join(", ")}</Text>
           <Text style={text.muted}>
-            {o.order_type === "delivery" ? "Group delivery" : `Pickup ${o.pickup_time ? time(o.pickup_time) : "ASAP"}`}
+            {o.order_type === "delivery" ? "Group delivery" : `Pickup ${o.pickup_time ? time(o.pickup_time) : "as soon as possible"}`}
             {o.ahead != null && ` · ${o.ahead} order(s) ahead of you`}
           </Text>
           <View style={styles.footer}>

@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       user_id: user.id,
       restaurant_id: session.metadata.restaurant_id,
       order_type: "pickup", // pickup only for now
-      pickup_time: session.metadata.pickup_time,
+      pickup_time: session.metadata.pickup_time ?? null, // null = as soon as possible
       subtotal: total,
       total,
       stripe_session_id: session.id,

@@ -313,3 +313,49 @@ grant select, insert, update, delete on
   public.orders, public.order_items, public.group_carts,
   public.group_cart_members, public.group_cart_items
   to service_role;
+
+
+-- locations (for distance and nearby pickup)
+alter table public.restaurants add column if not exists latitude double precision;
+alter table public.restaurants add column if not exists longitude double precision;
+
+update public.restaurants set latitude = 46.0808, longitude = 18.2123 where name = 'Campus Bean Café';
+update public.restaurants set latitude = 46.0771, longitude = 18.2148 where name = 'Green Bowl';
+
+-- fake parody restaurants around Pécs
+insert into public.restaurants (name, description, address, is_campus_cafe, opens_at, closes_at, delivery_fee, latitude, longitude) values
+  ('McPécs Burgers',        'Parody burger joint. I''m lovin'' Mecsek.',       'Király utca 24, Pécs',          false, '10:00', '23:00', 2.50, 46.0757, 18.2294),
+  ('Pizza Hutt-ó',          'Parody pizzeria. Pizza so big it has its own gravity.', 'Ferencesek utcája 11, Pécs', false, '11:00', '23:00', 3.00, 46.0769, 18.2272),
+  ('Starbuckó Coffee',      'Parody coffee shop. Your name is spelled wrong on purpose.', 'Széchenyi tér 9, Pécs', false, '07:00', '21:00', 1.50, 46.0763, 18.2280),
+  ('Kentucky Fried Pécsi',  'Parody fried chicken. Finger lickin'' good, Baranya style.', 'Rákóczi út 38, Pécs',  false, '10:00', '23:30', 3.50, 46.0719, 18.2262),
+  ('Kebab Kingdom',         'Parody kebab shop. Long live the king of döner.', 'Bajcsy-Zsilinszky utca 17, Pécs', false, '10:00', '23:59', 2.00, 46.0740, 18.2236),
+  ('Taco Bellő',            'Parody taco place. Run for the border, or just the tram stop.', 'Citrom utca 5, Pécs', false, '11:00', '22:00', 3.00, 46.0786, 18.2252),
+  ('Subwé Sandwiches',      'Parody sandwich shop. Eat fresh, study fresher.', 'Ifjúság útja 20, Pécs',          false, '08:00', '21:00', 1.50, 46.0775, 18.2105);
+
+insert into public.menu_items
+  (restaurant_id, name, price, allergens, diet_tags, calories, protein_g, carbs_g, fat_g)
+select r.id, v.name, v.price, v.allergens, v.diet_tags, v.calories, v.protein, v.carbs, v.fat
+from (values
+  ('McPécs Burgers',       'Big Pécs Burger',          6.90, array['gluten','eggs','milk','mustard','sesame'], '{}'::text[],                       720, 35, 52, 38),
+  ('McPécs Burgers',       'Veggie Mecsek Burger',     6.40, array['gluten','soy','sesame'],                   array['vegan'],                     540, 20, 62, 22),
+  ('McPécs Burgers',       'Cheese Fries',             3.20, array['milk','gluten'],                           array['vegetarian'],                410,  9, 48, 20),
+  ('Pizza Hutt-ó',         'Margherita Mecsek',        7.20, array['gluten','milk'],                           array['vegetarian'],                780, 30, 98, 28),
+  ('Pizza Hutt-ó',         'Pepperoni Panic',          8.60, array['gluten','milk'],                           '{}'::text[],                       910, 38, 96, 40),
+  ('Pizza Hutt-ó',         'Vegan Zsolnay Pizza',      8.20, array['gluten','soy'],                            array['vegan'],                     740, 26, 100, 24),
+  ('Starbuckó Coffee',     'Pumpkin Spice Pécs Latte', 4.80, array['milk'],                                    array['vegetarian'],                320,  9, 42, 12),
+  ('Starbuckó Coffee',     'Almond Croissant',         3.60, array['gluten','eggs','milk','nuts'],             array['vegetarian'],                410,  9, 42, 22),
+  ('Starbuckó Coffee',     'Oat Flat White',           3.90, array['gluten'],                                  array['vegan'],                     140,  4, 18,  5),
+  ('Kentucky Fried Pécsi', 'Crispy Bucket (6 pcs)',    9.90, array['gluten','eggs','milk'],                    array['halal'],                    1380, 78, 70, 82),
+  ('Kentucky Fried Pécsi', 'Spicy Wings (8 pcs)',      6.90, array['gluten','celery','mustard'],               array['halal'],                     760, 48, 30, 46),
+  ('Kentucky Fried Pécsi', 'Coleslaw Cup',             2.40, array['eggs','mustard'],                          array['vegetarian','gluten-free'],  190,  2, 14, 14),
+  ('Kebab Kingdom',        'Döner in Pita',            5.50, array['gluten','milk','sesame'],                  array['halal'],                     640, 36, 58, 26),
+  ('Kebab Kingdom',        'Falafel Wrap',             4.90, array['gluten','sesame'],                         array['vegan','halal'],             560, 18, 70, 20),
+  ('Kebab Kingdom',        'Kebab Rice Box',           6.20, array['milk'],                                    array['halal','gluten-free'],       690, 40, 74, 22),
+  ('Taco Bellő',           'Three Tacos',              6.60, array['gluten','milk'],                           '{}'::text[],                       640, 26, 66, 28),
+  ('Taco Bellő',           'Bean Burrito',             6.10, array['gluten'],                                  array['vegan'],                     590, 20, 90, 14),
+  ('Taco Bellő',           'Nacho Overload',           5.20, array['milk'],                                    array['vegetarian','gluten-free'],  720, 16, 78, 38),
+  ('Subwé Sandwiches',     'Turkey Footlong',          6.80, array['gluten','mustard','sesame'],               '{}'::text[],                       560, 34, 74, 12),
+  ('Subwé Sandwiches',     'Veggie Delight Sub',       5.40, array['gluten','sesame'],                         array['vegan'],                     430, 16, 72,  8),
+  ('Subwé Sandwiches',     'Tuna Melt',                6.90, array['gluten','fish','eggs','milk','mustard'],   '{}'::text[],                       620, 36, 66, 24)
+) as v(restaurant, name, price, allergens, diet_tags, calories, protein, carbs, fat)
+join public.restaurants r on r.name = v.restaurant;

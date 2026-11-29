@@ -17,7 +17,7 @@ export default function Checkout() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [slots] = useState(() => pickupSlots());
-  const [slot, setSlot] = useState<Date | null>(null);
+  const [slot, setSlot] = useState<Date | null>(null); // null = as soon as possible
 
   const rows = Object.values(lines);
   const total = rows.reduce((n, l) => n + l.qty * l.price, 0);
@@ -31,7 +31,7 @@ export default function Checkout() {
         "create-checkout",
         {
           restaurant_id: restaurantId,
-          pickup_time: slot?.toISOString(),
+          pickup_time: slot ? slot.toISOString() : undefined,
           items: rows.map((l) => ({ menu_item_id: l.item.id, quantity: l.qty })),
         },
       );
@@ -82,14 +82,15 @@ export default function Checkout() {
         </View>
       </Card>
 
-      <Text style={text.label}>Pickup time</Text>
+      <Text style={text.label}>When do you want it?</Text>
       <View style={styles.row}>
+        <Chip label="Now (as soon as possible)" selected={slot === null} onPress={() => setSlot(null)} />
         {slots.map((s) => (
           <Chip key={s.getTime()} label={fmt(s)} selected={slot?.getTime() === s.getTime()} onPress={() => setSlot(s)} />
         ))}
       </View>
 
-      <Button title={busy ? "Please wait..." : "Pay with Stripe"} onPress={pay} disabled={busy || !slot} />
+      <Button title={busy ? "Please wait..." : "Pay with Stripe"} onPress={pay} disabled={busy} />
       {sessionId && (
         <Card style={styles.hint}>
           <Text style={text.muted}>

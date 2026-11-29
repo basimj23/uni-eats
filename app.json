@@ -34,6 +34,10 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Uni Eats uses your location to show which restaurants are nearby." }
+      ],
       ["@stripe/stripe-react-native", {}]
     ],
     "experiments": {
