@@ -34,7 +34,7 @@
         }
       ],
       "expo-secure-store",
-      "@stripe/stripe-react-native"
+      ["@stripe/stripe-react-native", {}]
     ],
     "experiments": {
       "typedRoutes": true,

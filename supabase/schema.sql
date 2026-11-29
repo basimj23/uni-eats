@@ -204,3 +204,12 @@ join public.restaurants r on r.name = v.restaurant;
 -- A closing-time discount to test with: 40% off from 19:00
 update public.menu_items set discount_percent = 40, discount_starts_at = '19:00'
 where name = 'Falafel Power Bowl';
+
+-- Table privileges: new Supabase projects don't grant these automatically.
+-- RLS policies above still decide which rows each role can touch.
+grant usage on schema public to anon, authenticated;
+grant select on public.restaurants, public.menu_items to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.group_carts, public.group_cart_members,
+  public.group_cart_items, public.orders, public.order_items, public.favorites
+  to authenticated;
