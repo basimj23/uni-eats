@@ -18,6 +18,11 @@ export function userClient(req: Request) {
   });
 }
 
+// Bypasses row-level security. Only use after you have verified who the caller is.
+export function adminClient() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+}
+
 // Minimal Stripe REST call (no SDK needed). The secret key only ever lives here.
 export async function stripe(path: string, params?: URLSearchParams) {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {

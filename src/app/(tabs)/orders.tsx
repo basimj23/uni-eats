@@ -8,6 +8,7 @@ type Order = {
   status: string;
   total: number | string;
   pickup_time: string | null;
+  order_type: string;
   created_at: string;
   restaurants: { name: string } | null;
   order_items: { quantity: number; menu_items: { name: string } | null }[];
@@ -28,7 +29,7 @@ export default function Orders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, status, total, pickup_time, created_at, restaurants(name), order_items(quantity, menu_items(name))")
+        .select("id, status, total, pickup_time, order_type, created_at, restaurants(name), order_items(quantity, menu_items(name))")
         .order("created_at", { ascending: false });
       if (error) throw error;
       const orders = data as unknown as Omit<Order, "ahead">[];
@@ -75,10 +76,14 @@ export default function Orders() {
           <Text style={styles.name}>{o.restaurants?.name ?? "Restaurant"}</Text>
           <Text>{o.order_items.map((i) => `${i.quantity} × ${i.menu_items?.name ?? "item"}`).join(", ")}</Text>
           <Text style={styles.meta}>
-            Pickup {o.pickup_time ? time(o.pickup_time) : "ASAP"} · €{Number(o.total).toFixed(2)}
+            {o.order_type === "delivery" ? "Group delivery" : `Pickup ${o.pickup_time ? time(o.pickup_time) : "ASAP"}`} · €{Number(o.total).toFixed(2)}
           </Text>
           <Text style={[styles.status, o.status === "ready" && styles.ready]}>
-            {o.status === "ready" ? "Ready — come and collect!" : o.status.toUpperCase()}
+            {o.status === "ready"
+              ? "Ready — come and collect!"
+              : o.status === "awaiting_group"
+                ? "Waiting for the others to pay"
+                : o.status.toUpperCase()}
             {o.ahead != null && ` · ${o.ahead} order(s) ahead of you`}
           </Text>
         </View>

@@ -234,3 +234,82 @@ as $$
 $$;
 revoke execute on function public.orders_ahead(uuid) from public, anon;
 grant execute on function public.orders_ahead(uuid) to authenticated;
+
+
+-- ========== GROUP ORDERS (milestone 7) ==========
+
+-- Orders of a group wait here until everyone has paid, then flip to 'placed'.
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check
+  check (status in ('awaiting_group', 'placed', 'preparing', 'ready', 'collected', 'delivered', 'cancelled'));
+
+-- Carts are no longer browsable: you only see carts you host or belong to.
+-- Creating and joining go through the functions below so join codes cannot be enumerated.
+drop policy if exists "find group carts" on public.group_carts;
+drop policy if exists "host creates cart" on public.group_carts;
+drop policy if exists "join a cart myself" on public.group_cart_members;
+drop policy if exists "see my carts" on public.group_carts;
+create policy "see my carts" on public.group_carts
+  for select using (host_id = auth.uid() or public.is_group_member(id));
+
+-- Items can only change while the cart is open (the host locks it before payment).
+drop policy if exists "add my items" on public.group_cart_items;
+drop policy if exists "remove my items" on public.group_cart_items;
+create policy "add my items" on public.group_cart_items
+  for insert with check (
+    user_id = auth.uid() and public.is_group_member(group_cart_id)
+    and exists (select 1 from public.group_carts c where c.id = group_cart_id and c.status = 'open')
+  );
+create policy "remove my items" on public.group_cart_items
+  for delete using (
+    user_id = auth.uid()
+    and exists (select 1 from public.group_carts c where c.id = group_cart_id and c.status = 'open')
+  );
+
+create or replace function public.create_group_cart(rest uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare cart uuid;
+begin
+  loop
+    begin
+      insert into public.group_carts (host_id, restaurant_id, join_code)
+      values (auth.uid(), rest, upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6)))
+      returning id into cart;
+      exit;
+    exception when unique_violation then null; -- join code clash, try another
+    end;
+  end loop;
+  insert into public.group_cart_members (group_cart_id, user_id) values (cart, auth.uid());
+  return cart;
+end;
+$$;
+
+create or replace function public.join_group_cart(code text)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare cart uuid;
+begin
+  select id into cart from public.group_carts
+  where join_code = upper(trim(code)) and status = 'open';
+  if cart is null then
+    raise exception 'No open group order with that code';
+  end if;
+  insert into public.group_cart_members (group_cart_id, user_id)
+  values (cart, auth.uid()) on conflict do nothing;
+  return cart;
+end;
+$$;
+
+revoke execute on function public.create_group_cart(uuid), public.join_group_cart(text) from public, anon;
+grant execute on function public.create_group_cart(uuid), public.join_group_cart(text) to authenticated;
+
+-- Live updates when people join, add dishes, or the host locks the cart.
+alter publication supabase_realtime add table public.group_cart_members, public.group_carts;
+
+
+-- The server role used by Edge Functions (service_role) needs table privileges too.
+grant select, insert, update, delete on
+  public.orders, public.order_items, public.group_carts,
+  public.group_cart_members, public.group_cart_items
+  to service_role;

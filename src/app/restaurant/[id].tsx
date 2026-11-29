@@ -3,7 +3,7 @@ import { Button, FlatList, StyleSheet, Switch, Text, TextInput, View } from "rea
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { MenuItemCard, finalPrice, type MenuItem } from "../../../components/MenuItemCard";
-import { confirm } from "../../../lib/notify";
+import { confirm, notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 import { useProfile } from "../../../lib/useProfile";
 import { useCartStore } from "../../../store/cartStore";
@@ -12,7 +12,9 @@ import { conflicts, matchesFilter } from "../../../utils/dietFilter";
 const toNum = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? undefined : Number(s));
 
 export default function Restaurant() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // groupId is set when we came from a group order: "Add" then goes into the shared cart.
+  const { id, groupId } = useLocalSearchParams<{ id: string; groupId?: string }>();
+  const [groupMsg, setGroupMsg] = useState("");
   const { data: profile, isLoading: profileLoading } = useProfile();
   const [safeOnly, setSafeOnly] = useState(true);
   const [minProtein, setMinProtein] = useState("");
@@ -46,17 +48,30 @@ export default function Restaurant() {
   const hidden = (data?.length ?? 0) - items.length;
 
   async function addToCart(item: MenuItem) {
-    if (cart.restaurantId && cart.restaurantId !== id) {
+    if (!groupId && cart.restaurantId && cart.restaurantId !== id) {
       const ok = await confirm("Start a new cart?", "Your cart has items from another restaurant. Replace it?", "Replace");
       if (!ok) return;
     }
-    // Matters most when the filter is off, but always checked.
+    // Matters most when the filter is off or in a group cart, but always checked.
     const issues = conflicts(item, { allergens: profile?.allergens ?? [], dietTags: profile?.diet_tags ?? [] });
     if (issues.length > 0) {
       const ok = await confirm("⚠️ Dietary warning", `${issues.join("\n")}\n\nAdd anyway?`, "Add anyway");
       if (!ok) return;
     }
+    if (groupId) {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { error } = await supabase.from("group_cart_items")
+        .insert({ group_cart_id: groupId, user_id: user!.id, menu_item_id: item.id });
+      setGroupMsg(error ? `Could not add: ${error.message}` : `Added ${item.name} to the group order`);
+      return;
+    }
     cart.add(item, finalPrice(item), id);
+  }
+
+  async function startGroup() {
+    const { data: cartId, error } = await supabase.rpc("create_group_cart", { rest: id });
+    if (error) return notify("Could not start group order", error.message);
+    router.push({ pathname: "/group/[id]", params: { id: cartId } });
   }
 
   const lines = Object.values(cart.lines);
@@ -65,6 +80,7 @@ export default function Restaurant() {
 
   const header = (
     <View style={styles.filters}>
+      {!groupId && <Button title="Start a group order" onPress={startGroup} />}
       <View style={styles.row}>
         <Text style={styles.label}>Hide items that do not fit my profile</Text>
         <Switch value={safeOnly} onValueChange={setSafeOnly} />
@@ -94,7 +110,13 @@ export default function Restaurant() {
           </Text>
         }
       />
-      {count > 0 && (
+      {groupId && (
+        <View style={styles.cartBar}>
+          <Text style={styles.cartText}>{groupMsg || "Adding to the group order"}</Text>
+          <Button title="Back to group" onPress={() => router.back()} />
+        </View>
+      )}
+      {!groupId && count > 0 && (
         <View style={styles.cartBar}>
           <Text style={styles.cartText}>Cart: {count} item(s) · €{total.toFixed(2)}</Text>
           <Button title="Clear" onPress={cart.clear} />
