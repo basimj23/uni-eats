@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Button, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { Button, Card, Chip, text } from "../../components/ui";
+import { colors, space } from "../../constants/theme";
 import { callFunction } from "../../lib/callFunction";
 import { notify } from "../../lib/notify";
 import { useCartStore } from "../../store/cartStore";
@@ -66,43 +68,46 @@ export default function Checkout() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {rows.map((l) => (
-        <Text key={l.item.id}>
-          {l.qty} × {l.item.name}: €{(l.qty * l.price).toFixed(2)}
-        </Text>
-      ))}
-      <Text style={styles.total}>Total: €{total.toFixed(2)}</Text>
-      <Text style={styles.label}>Pickup time</Text>
+      <Card>
+        <Text style={text.label}>Your order</Text>
+        {rows.map((l) => (
+          <View key={l.item.id} style={styles.line}>
+            <Text style={text.body}>{l.qty} × {l.item.name}</Text>
+            <Text style={text.body}>€{(l.qty * l.price).toFixed(2)}</Text>
+          </View>
+        ))}
+        <View style={[styles.line, styles.totalLine]}>
+          <Text style={text.heading}>Total</Text>
+          <Text style={text.heading}>€{total.toFixed(2)}</Text>
+        </View>
+      </Card>
+
+      <Text style={text.label}>Pickup time</Text>
       <View style={styles.row}>
         {slots.map((s) => (
-          <Pressable key={s.getTime()} onPress={() => setSlot(s)}
-            style={[styles.chip, slot?.getTime() === s.getTime() && styles.chipOn]}>
-            <Text style={slot?.getTime() === s.getTime() && styles.chipTextOn}>{fmt(s)}</Text>
-          </Pressable>
+          <Chip key={s.getTime()} label={fmt(s)} selected={slot?.getTime() === s.getTime()} onPress={() => setSlot(s)} />
         ))}
       </View>
+
       <Button title={busy ? "Please wait..." : "Pay with Stripe"} onPress={pay} disabled={busy || !slot} />
       {sessionId && (
-        <>
-          <Text style={styles.hint}>
+        <Card style={styles.hint}>
+          <Text style={text.muted}>
             Test mode: use card 4242 4242 4242 4242, any future date, any CVC. After paying, close the
             Stripe page and tap below.
           </Text>
-          <Button title="I've paid, confirm my order" onPress={confirmPaid} disabled={busy} />
-        </>
+          <Button title="I've paid, confirm my order" variant="secondary" onPress={confirmPaid} disabled={busy} />
+        </Card>
       )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  msg: { padding: 24 },
-  container: { padding: 24, gap: 12 },
-  total: { fontSize: 20, fontWeight: "700", marginVertical: 8 },
-  hint: { color: "#666" },
-  label: { fontWeight: "600" },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderColor: "#ccc", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: "#208AEF", borderColor: "#208AEF" },
-  chipTextOn: { color: "#fff" },
+  msg: { padding: space.xl, color: colors.muted },
+  container: { padding: space.lg, gap: space.md, maxWidth: 560, width: "100%", alignSelf: "center" },
+  line: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
+  totalLine: { borderTopWidth: 1, borderColor: colors.border, marginTop: space.sm, paddingTop: space.md },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  hint: { gap: space.md },
 });

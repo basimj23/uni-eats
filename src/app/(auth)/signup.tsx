@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
+import { Button, Field, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
@@ -24,12 +26,12 @@ export default function Signup() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create account</Text>
-      <TextInput style={styles.input} placeholder="Full name" value={name} onChangeText={setName} />
-      <TextInput style={styles.input} placeholder="University email" autoCapitalize="none"
-        keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Password (min 6 characters)" secureTextEntry
-        value={password} onChangeText={setPassword} />
+      <Text style={styles.brand}>Create account</Text>
+      <Text style={styles.tagline}>It takes a minute.</Text>
+      <Field placeholder="Full name" value={name} onChangeText={setName} />
+      <Field placeholder="University email" autoCapitalize="none" keyboardType="email-address"
+        value={email} onChangeText={setEmail} />
+      <Field placeholder="Password (min 6 characters)" secureTextEntry value={password} onChangeText={setPassword} />
       <Button title={busy ? "Creating..." : "Sign up"} onPress={signUp} disabled={busy} />
       <Link href="/login" style={styles.link}>Have an account? Log in</Link>
     </View>
@@ -37,8 +39,8 @@ export default function Signup() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12 },
-  link: { textAlign: "center", marginTop: 12, color: "#208AEF" },
+  container: { flex: 1, justifyContent: "center", padding: space.xl, gap: space.md, maxWidth: 480, width: "100%", alignSelf: "center" },
+  brand: { ...text.title, fontSize: 32, color: colors.primary },
+  tagline: { ...text.muted, fontSize: 16, marginBottom: space.lg },
+  link: { textAlign: "center", marginTop: space.md, color: colors.primaryDark, fontWeight: "600" },
 });

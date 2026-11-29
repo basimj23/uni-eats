@@ -1,8 +1,11 @@
-import { Button, FlatList, Pressable, StyleSheet, Text } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ActiveOrders } from "../../../components/ActiveOrders";
 import { IntakeCard } from "../../../components/IntakeCard";
+import { Button, Card, Pill, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { supabase } from "../../../lib/supabase";
 
 type Restaurant = {
@@ -32,22 +35,29 @@ export default function Home() {
     <FlatList
       contentContainerStyle={styles.list}
       ListHeaderComponent={
-        <>
+        <View style={styles.header}>
           <IntakeCard />
           <ActiveOrders />
-          <Button title="Join a group order" onPress={() => router.push("/group/join")} />
-        </>
+          <Button title="Join a group order" variant="secondary" onPress={() => router.push("/group/join")} />
+          <Text style={[text.label, styles.section]}>Restaurants</Text>
+        </View>
       }
       data={data}
       keyExtractor={(r) => r.id}
       renderItem={({ item }) => (
-        <Pressable style={styles.card}
-          onPress={() => router.push({ pathname: "/restaurant/[id]", params: { id: item.id } })}>
-          <Text style={styles.name}>{item.name}{item.is_campus_cafe ? " ☕" : ""}</Text>
-          {item.description && <Text>{item.description}</Text>}
-          <Text style={styles.meta}>
-            {item.address ?? "Campus"} · Delivery €{Number(item.delivery_fee).toFixed(2)}
-          </Text>
+        <Pressable onPress={() => router.push({ pathname: "/restaurant/[id]", params: { id: item.id } })}>
+          <Card>
+            <View style={styles.row}>
+              <Text style={text.heading}>{item.name}</Text>
+              {item.is_campus_cafe && <Pill label="Campus café" bg={colors.primarySoft} fg={colors.primaryDark} />}
+            </View>
+            {item.description && <Text style={text.body}>{item.description}</Text>}
+            <View style={styles.meta}>
+              <Ionicons name="location-outline" size={14} color={colors.muted} />
+              <Text style={text.muted}>{item.address ?? "Campus"}</Text>
+              <Text style={text.muted}>·  Delivery €{Number(item.delivery_fee).toFixed(2)}</Text>
+            </View>
+          </Card>
         </Pressable>
       )}
     />
@@ -55,9 +65,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  msg: { padding: 24 },
-  list: { padding: 16, gap: 12 },
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 4 },
-  name: { fontSize: 18, fontWeight: "700" },
-  meta: { color: "#666" },
+  msg: { padding: space.xl },
+  list: { padding: space.lg, gap: space.md, maxWidth: 720, width: "100%", alignSelf: "center" },
+  header: { gap: space.md },
+  section: { marginTop: space.sm },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  meta: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xs },
 });

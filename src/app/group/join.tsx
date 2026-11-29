@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Button, Field, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
@@ -19,8 +21,9 @@ export default function JoinGroup() {
 
   return (
     <View style={styles.container}>
-      <Text>Enter the code your host shared with you.</Text>
-      <TextInput style={styles.input} placeholder="e.g. 3F9A1C" autoCapitalize="characters"
+      <Text style={text.heading}>Join a group order</Text>
+      <Text style={text.muted}>Enter the code your host shared with you.</Text>
+      <Field style={styles.input} placeholder="e.g. 3F9A1C" autoCapitalize="characters"
         value={code} onChangeText={setCode} />
       <Button title={busy ? "Joining..." : "Join"} onPress={join} disabled={busy || !code.trim()} />
     </View>
@@ -28,6 +31,6 @@ export default function JoinGroup() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 20, letterSpacing: 4 },
+  container: { padding: space.xl, gap: space.md, maxWidth: 480, width: "100%", alignSelf: "center" },
+  input: { fontSize: 22, letterSpacing: 6, textAlign: "center", color: colors.primaryDark, fontWeight: "700" },
 });

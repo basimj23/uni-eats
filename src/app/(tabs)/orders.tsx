@@ -1,6 +1,8 @@
 import { useEffect } from "react";
-import { Button, FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Card, StatusPill, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
@@ -89,33 +91,29 @@ export default function Orders() {
       keyExtractor={(o) => o.id}
       ListEmptyComponent={<Text style={styles.msg}>No orders yet.</Text>}
       renderItem={({ item: o }) => (
-        <View style={styles.card}>
-          <Text style={styles.name}>{o.restaurants?.name ?? "Restaurant"}</Text>
-          <Text>{o.order_items.map((i) => `${i.quantity} × ${i.menu_items?.name ?? "item"}`).join(", ")}</Text>
-          <Text style={styles.meta}>
-            {o.order_type === "delivery" ? "Group delivery" : `Pickup ${o.pickup_time ? time(o.pickup_time) : "ASAP"}`} · €{Number(o.total).toFixed(2)}
-          </Text>
-          <Text style={[styles.status, o.status === "ready" && styles.ready]}>
-            {o.status === "ready"
-              ? "Ready, come and collect!"
-              : o.status === "awaiting_group"
-                ? "Waiting for the others to pay"
-                : o.status.toUpperCase()}
+        <Card>
+          <View style={styles.row}>
+            <Text style={text.heading}>{o.restaurants?.name ?? "Restaurant"}</Text>
+            <Text style={text.heading}>€{Number(o.total).toFixed(2)}</Text>
+          </View>
+          <Text style={text.body}>{o.order_items.map((i) => `${i.quantity} × ${i.menu_items?.name ?? "item"}`).join(", ")}</Text>
+          <Text style={text.muted}>
+            {o.order_type === "delivery" ? "Group delivery" : `Pickup ${o.pickup_time ? time(o.pickup_time) : "ASAP"}`}
             {o.ahead != null && ` · ${o.ahead} order(s) ahead of you`}
           </Text>
-          <Button title="Save as favorite" onPress={() => saveFavorite(o)} />
-        </View>
+          <View style={styles.footer}>
+            <StatusPill status={o.status} />
+            <Button title="Save as favorite" variant="ghost" compact onPress={() => saveFavorite(o)} />
+          </View>
+        </Card>
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  msg: { padding: 24 },
-  list: { padding: 16, gap: 12 },
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 4 },
-  name: { fontSize: 18, fontWeight: "700" },
-  meta: { color: "#666" },
-  status: { fontWeight: "700", marginTop: 4 },
-  ready: { color: "#2e7d32" },
+  msg: { padding: space.xl, color: colors.muted },
+  list: { padding: space.lg, gap: space.md, maxWidth: 720, width: "100%", alignSelf: "center" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: space.sm },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.sm },
 });

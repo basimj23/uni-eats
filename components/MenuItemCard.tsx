@@ -1,4 +1,6 @@
-import { Button, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { colors, space } from "../constants/theme";
+import { Button, Card, Pill, text } from "./ui";
 
 export type MenuItem = {
   id: string;
@@ -33,35 +35,55 @@ export function MenuItemCard({ item, onAdd }: { item: MenuItem; onAdd: () => voi
   const final = finalPrice(item);
 
   return (
-    <View style={[styles.card, !item.is_available && styles.off]}>
+    <Card style={!item.is_available && styles.off}>
       <View style={styles.top}>
-        <Text style={styles.name}>{item.name}</Text>
-        <Text style={styles.price}>€{final.toFixed(2)}</Text>
+        <Text style={[text.heading, styles.name]}>{item.name}</Text>
+        <View style={styles.priceBox}>
+          <Text style={styles.price}>€{final.toFixed(2)}</Text>
+          {onSale && <Text style={styles.was}>€{price.toFixed(2)}</Text>}
+        </View>
       </View>
-      {onSale && (
-        <Text style={styles.badge}>
-          🔥 {item.discount_percent}% off (was €{price.toFixed(2)})
-        </Text>
+      {onSale && <Pill label={`${item.discount_percent}% off until close`} bg={colors.saleSoft} fg={colors.sale} />}
+      {item.description && <Text style={text.body}>{item.description}</Text>}
+      <View style={styles.macros}>
+        <Macro label="kcal" value={item.calories} />
+        <Macro label="protein" value={item.protein_g} unit="g" />
+        <Macro label="carbs" value={item.carbs_g} unit="g" />
+        <Macro label="fat" value={item.fat_g} unit="g" />
+      </View>
+      <View style={styles.tags}>
+        {item.diet_tags.map((t) => <Pill key={t} label={t} bg={colors.primarySoft} fg={colors.primaryDark} />)}
+      </View>
+      {item.allergens.length > 0 && (
+        <Text style={styles.allergens}>Contains: {item.allergens.join(", ")}</Text>
       )}
-      {item.description && <Text>{item.description}</Text>}
-      <Text style={styles.macros}>
-        {item.calories ?? "?"} kcal · P {item.protein_g ?? "?"}g · C {item.carbs_g ?? "?"}g · F {item.fat_g ?? "?"}g
-      </Text>
-      {item.diet_tags.length > 0 && <Text style={styles.tags}>{item.diet_tags.join(" · ")}</Text>}
-      {item.allergens.length > 0 && <Text style={styles.allergens}>Contains: {item.allergens.join(", ")}</Text>}
-      <Button title="Add to cart" onPress={onAdd} disabled={!item.is_available} />
+      <Button title={item.is_available ? "Add to cart" : "Unavailable"} onPress={onAdd}
+        disabled={!item.is_available} compact style={styles.add} />
+    </Card>
+  );
+}
+
+function Macro({ label, value, unit = "" }: { label: string; value: number | null; unit?: string }) {
+  return (
+    <View style={styles.macro}>
+      <Text style={styles.macroValue}>{value ?? "?"}{value != null ? unit : ""}</Text>
+      <Text style={styles.macroLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 4 },
-  off: { opacity: 0.5 },
-  top: { flexDirection: "row", justifyContent: "space-between" },
-  name: { fontSize: 16, fontWeight: "700", flex: 1 },
-  price: { fontSize: 16, fontWeight: "700" },
-  badge: { color: "#c0392b", fontWeight: "600" },
-  macros: { color: "#444" },
-  tags: { color: "#2e7d32" },
-  allergens: { color: "#b26a00" },
+  off: { opacity: 0.55 },
+  top: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
+  name: { flex: 1 },
+  priceBox: { alignItems: "flex-end" },
+  price: { fontSize: 18, fontWeight: "800", color: colors.text },
+  was: { fontSize: 12, color: colors.muted, textDecorationLine: "line-through" },
+  macros: { flexDirection: "row", gap: space.sm, marginVertical: space.sm },
+  macro: { flex: 1, backgroundColor: colors.bg, borderRadius: 10, paddingVertical: 8, alignItems: "center" },
+  macroValue: { fontWeight: "700", color: colors.text },
+  macroLabel: { fontSize: 11, color: colors.muted },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
+  allergens: { color: colors.warn, fontSize: 13 },
+  add: { marginTop: space.sm },
 });

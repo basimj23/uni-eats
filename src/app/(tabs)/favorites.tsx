@@ -1,7 +1,9 @@
-import { Button, FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { finalPrice, type MenuItem } from "../../../components/MenuItemCard";
+import { Button, Card, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { confirm, notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 import { useProfile } from "../../../lib/useProfile";
@@ -80,23 +82,24 @@ export default function Favorites() {
       keyExtractor={(f) => f.id}
       ListEmptyComponent={<Text style={styles.msg}>No favorites yet. Save one from the Orders tab.</Text>}
       renderItem={({ item: f }) => (
-        <View style={styles.card}>
-          <Text style={styles.name}>{f.name}</Text>
-          <Text style={styles.meta}>
+        <Card>
+          <Text style={text.heading}>{f.name}</Text>
+          <Text style={text.muted}>
             {f.restaurants?.name ?? "Restaurant"} · {f.items.reduce((n, i) => n + i.quantity, 0)} item(s)
           </Text>
-          <Button title="Reorder" onPress={() => reorder(f)} />
-          <Button title="Delete" color="#c0392b" onPress={() => remove(f.id)} />
-        </View>
+          <View style={styles.buttons}>
+            <Button title="Reorder" compact style={styles.grow} onPress={() => reorder(f)} />
+            <Button title="Delete" variant="danger" compact onPress={() => remove(f.id)} />
+          </View>
+        </Card>
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  msg: { padding: 24 },
-  list: { padding: 16, gap: 12 },
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 6 },
-  name: { fontSize: 18, fontWeight: "700" },
-  meta: { color: "#666" },
+  msg: { padding: space.xl, color: colors.muted },
+  list: { padding: space.lg, gap: space.md, maxWidth: 720, width: "100%", alignSelf: "center" },
+  buttons: { flexDirection: "row", gap: space.sm, marginTop: space.md },
+  grow: { flex: 1 },
 });

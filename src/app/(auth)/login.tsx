@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
+import { Button, Field, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
@@ -18,11 +20,11 @@ export default function Login() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Log in</Text>
-      <TextInput style={styles.input} placeholder="University email" autoCapitalize="none"
-        keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Password" secureTextEntry
-        value={password} onChangeText={setPassword} />
+      <Text style={styles.brand}>Uni Eats</Text>
+      <Text style={styles.tagline}>Cheaper, easier food on campus.</Text>
+      <Field placeholder="University email" autoCapitalize="none" keyboardType="email-address"
+        value={email} onChangeText={setEmail} />
+      <Field placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
       <Button title={busy ? "Logging in..." : "Log in"} onPress={signIn} disabled={busy} />
       <Link href="/signup" style={styles.link}>No account? Sign up</Link>
     </View>
@@ -30,8 +32,8 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12 },
-  link: { textAlign: "center", marginTop: 12, color: "#208AEF" },
+  container: { flex: 1, justifyContent: "center", padding: space.xl, gap: space.md, maxWidth: 480, width: "100%", alignSelf: "center" },
+  brand: { ...text.title, fontSize: 38, color: colors.primary },
+  tagline: { ...text.muted, fontSize: 16, marginBottom: space.lg },
+  link: { textAlign: "center", marginTop: space.md, color: colors.primaryDark, fontWeight: "600" },
 });

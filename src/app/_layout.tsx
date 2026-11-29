@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
+import { colors } from "../../constants/theme";
 import { supabase } from "../../lib/supabase";
 import { useCartStore } from "../../store/cartStore";
 
@@ -40,7 +41,14 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          headerTitleStyle: { fontWeight: "800", color: colors.text },
+          headerTintColor: colors.primary,
+          contentStyle: { backgroundColor: colors.bg },
+        }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="restaurant/[id]" options={{ title: "Menu" }} />

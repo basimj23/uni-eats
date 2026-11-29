@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { colors, radius, space } from "../constants/theme";
 import { supabase } from "../lib/supabase";
 
 type Row = { id: string; status: string; restaurants: { name: string } | null };
@@ -58,10 +59,12 @@ export function ActiveOrders() {
   return (
     <>
       {(data ?? []).map((o) => (
-        <Pressable key={o.id} style={[styles.banner, o.status === "ready" && styles.ready]}
+        <Pressable key={o.id} style={[styles.banner, tone[o.status], o.status === "ready" && styles.ready]}
           onPress={() => router.push("/(tabs)/orders")}>
-          <Text style={styles.text}>{MESSAGE[o.status](o.restaurants?.name ?? "The restaurant")}</Text>
-          <Text style={styles.sub}>Tap to see your order</Text>
+          <Text style={[styles.text, o.status === "ready" && styles.readyText]}>
+            {MESSAGE[o.status](o.restaurants?.name ?? "The restaurant")}
+          </Text>
+          <Text style={[styles.sub, o.status === "ready" && styles.readyText]}>Tap to see your order</Text>
         </Pressable>
       ))}
     </>
@@ -69,8 +72,16 @@ export function ActiveOrders() {
 }
 
 const styles = StyleSheet.create({
-  banner: { backgroundColor: "#E6F4FE", borderRadius: 12, padding: 14, marginBottom: 8, gap: 2 },
-  ready: { backgroundColor: "#E8F5E9" },
-  text: { fontWeight: "700" },
-  sub: { color: "#666", fontSize: 12 },
+  banner: { borderRadius: radius.md, padding: space.lg, gap: 2 },
+  ready: { backgroundColor: colors.primary },
+  readyText: { color: "#fff" },
+  text: { fontWeight: "700", fontSize: 15, color: colors.text },
+  sub: { color: colors.muted, fontSize: 12 },
 });
+
+const tone: Record<string, { backgroundColor: string }> = {
+  awaiting_group: { backgroundColor: colors.warnSoft },
+  placed: { backgroundColor: colors.primarySoft },
+  preparing: { backgroundColor: colors.warnSoft },
+  ready: { backgroundColor: colors.primary },
+};

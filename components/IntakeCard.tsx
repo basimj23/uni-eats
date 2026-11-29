@@ -1,14 +1,19 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { colors, radius, space } from "../constants/theme";
 import { supabase } from "../lib/supabase";
 import { useProfile } from "../lib/useProfile";
 import { sumIntake } from "../utils/intake";
+import { Card, text } from "./ui";
 
 function Bar({ label, value, target, unit }: { label: string; value: number; target: number | null; unit: string }) {
   const pct = target ? Math.min(100, (value / target) * 100) : 0;
   return (
     <View style={styles.row}>
-      <Text>{label}: {Math.round(value)}{target ? ` / ${target}` : ""} {unit}</Text>
+      <View style={styles.rowTop}>
+        <Text style={text.body}>{label}</Text>
+        <Text style={text.muted}>{Math.round(value)}{target ? ` / ${target}` : ""} {unit}</Text>
+      </View>
       {target ? (
         <View style={styles.track}>
           <View style={[styles.fill, value > target && styles.over, { width: `${pct}%` }]} />
@@ -41,22 +46,22 @@ export function IntakeCard() {
   const intake = data ?? { calories: 0, protein: 0, carbs: 0, fat: 0 };
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Intake today</Text>
+    <Card style={styles.card}>
+      <Text style={text.label}>Intake today</Text>
       <Bar label="Calories" value={intake.calories} target={profile?.daily_calorie_target ?? null} unit="kcal" />
       <Bar label="Protein" value={intake.protein} target={profile?.daily_protein_target ?? null} unit="g" />
-      <Text style={styles.meta}>Carbs {Math.round(intake.carbs)} g · Fat {Math.round(intake.fat)} g</Text>
-      <Text style={styles.meta}>Counts orders you have collected today.</Text>
-    </View>
+      <Text style={text.muted}>Carbs {Math.round(intake.carbs)} g · Fat {Math.round(intake.fat)} g</Text>
+      <Text style={styles.note}>Counts orders you have collected today.</Text>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 14, marginBottom: 8, gap: 6 },
-  title: { fontWeight: "700", fontSize: 16 },
-  row: { gap: 4 },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#eee", overflow: "hidden" },
-  fill: { height: 8, backgroundColor: "#208AEF" },
-  over: { backgroundColor: "#c0392b" },
-  meta: { color: "#666", fontSize: 12 },
+  card: { gap: space.sm },
+  row: { gap: 6 },
+  rowTop: { flexDirection: "row", justifyContent: "space-between" },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.border, overflow: "hidden" },
+  fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.primary },
+  over: { backgroundColor: colors.danger },
+  note: { fontSize: 11, color: colors.muted },
 });

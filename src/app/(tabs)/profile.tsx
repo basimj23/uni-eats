@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Button, Chip, Field, text } from "../../../components/ui";
 import { ALLERGENS, DIET_TAGS } from "../../../constants/diet";
+import { space } from "../../../constants/theme";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
-function Chips({ options, value, onChange }: {
+function ChipGroup({ options, value, onChange }: {
   options: readonly string[];
   value: string[];
   onChange: (v: string[]) => void;
@@ -15,10 +17,7 @@ function Chips({ options, value, onChange }: {
   return (
     <View style={styles.row}>
       {options.map((o) => (
-        <Pressable key={o} onPress={() => toggle(o)}
-          style={[styles.chip, value.includes(o) && styles.chipOn]}>
-          <Text style={value.includes(o) && styles.chipTextOn}>{o}</Text>
-        </Pressable>
+        <Chip key={o} label={o} selected={value.includes(o)} onPress={() => toggle(o)} />
       ))}
     </View>
   );
@@ -68,30 +67,29 @@ export default function Profile() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.label}>Name</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} />
-      <Text style={styles.label}>University</Text>
-      <TextInput style={styles.input} value={university} onChangeText={setUniversity} />
-      <Text style={styles.label}>Diet</Text>
-      <Chips options={DIET_TAGS} value={diet} onChange={setDiet} />
-      <Text style={styles.label}>Allergies</Text>
-      <Chips options={ALLERGENS} value={allergens} onChange={setAllergens} />
-      <Text style={styles.label}>Daily calorie target</Text>
-      <TextInput style={styles.input} keyboardType="number-pad" value={calories} onChangeText={setCalories} />
-      <Text style={styles.label}>Daily protein target (g)</Text>
-      <TextInput style={styles.input} keyboardType="number-pad" value={protein} onChangeText={setProtein} />
-      <Button title={busy ? "Saving..." : "Save"} onPress={save} disabled={busy} />
-      <Button title="Log out" color="#c0392b" onPress={() => supabase.auth.signOut()} />
+      <Text style={text.label}>About you</Text>
+      <Field placeholder="Name" value={name} onChangeText={setName} />
+      <Field placeholder="University" value={university} onChangeText={setUniversity} />
+
+      <Text style={[text.label, styles.section]}>Diet</Text>
+      <ChipGroup options={DIET_TAGS} value={diet} onChange={setDiet} />
+
+      <Text style={[text.label, styles.section]}>Allergies</Text>
+      <ChipGroup options={ALLERGENS} value={allergens} onChange={setAllergens} />
+
+      <Text style={[text.label, styles.section]}>Daily targets</Text>
+      <Field placeholder="Calories (kcal)" keyboardType="number-pad" value={calories} onChangeText={setCalories} />
+      <Field placeholder="Protein (g)" keyboardType="number-pad" value={protein} onChangeText={setProtein} />
+
+      <Button title={busy ? "Saving..." : "Save"} onPress={save} disabled={busy} style={styles.save} />
+      <Button title="Log out" variant="danger" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, gap: 10 },
-  label: { fontWeight: "600", marginTop: 8 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12 },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderColor: "#ccc", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: "#208AEF", borderColor: "#208AEF" },
-  chipTextOn: { color: "#fff" },
+  container: { padding: space.lg, gap: space.sm, maxWidth: 560, width: "100%", alignSelf: "center" },
+  section: { marginTop: space.lg },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  save: { marginTop: space.lg },
 });

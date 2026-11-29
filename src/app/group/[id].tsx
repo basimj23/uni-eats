@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Button, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Card, Pill, text } from "../../../components/ui";
+import { colors, radius, space } from "../../../constants/theme";
 import { callFunction } from "../../../lib/callFunction";
 import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
@@ -130,42 +132,55 @@ export default function Group() {
     }
   }
 
+  const statusLabel = { open: "Open", locked: "Locked, ready to pay", paid: "Paid", cancelled: "Cancelled" }[cart.status];
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{cart.restaurants.name}</Text>
-      <Text>Join code</Text>
-      <Text style={styles.code}>{cart.join_code}</Text>
-      <Text style={styles.meta}>
-        {members.length} member(s) · Status: {cart.status.toUpperCase()}
-        {cart.status === "locked" && ` · ${paidCount}/${shares.length} paid`}
-      </Text>
+      <Text style={text.title}>{cart.restaurants.name}</Text>
+
+      <View style={styles.codeBox}>
+        <Text style={text.label}>Join code</Text>
+        <Text style={styles.code}>{cart.join_code}</Text>
+        <Text style={text.muted}>Share this with the people you are ordering with.</Text>
+      </View>
+
+      <View style={styles.statusRow}>
+        <Pill label={statusLabel} bg={colors.primarySoft} fg={colors.primaryDark} />
+        <Text style={text.muted}>
+          {members.length} member(s)
+          {cart.status === "locked" && ` · ${paidCount}/${shares.length} paid`}
+        </Text>
+      </View>
 
       {members.map((m) => {
         const mine = items.filter((i) => i.user_id === m.user_id);
         const share = shares.find((s) => s.userId === m.user_id);
         return (
-          <View key={m.user_id} style={styles.card}>
-            <Text style={styles.name}>{label(m.user_id)}{m.has_paid ? " ✅ paid" : ""}</Text>
-            {mine.length === 0 && <Text style={styles.meta}>No dishes yet</Text>}
+          <Card key={m.user_id}>
+            <View style={styles.statusRow}>
+              <Text style={text.heading}>{label(m.user_id)}</Text>
+              {m.has_paid && <Pill label="Paid" bg={colors.primary} fg="#fff" />}
+            </View>
+            {mine.length === 0 && <Text style={text.muted}>No dishes yet</Text>}
             {mine.map((i) => (
               <View key={i.id} style={styles.line}>
-                <Text>{i.quantity} × {i.menu_items.name}</Text>
+                <Text style={text.body}>{i.quantity} × {i.menu_items.name}</Text>
                 {m.user_id === me && cart.status === "open" && (
-                  <Button title="Remove" onPress={() => removeItem(i.id)} />
+                  <Button title="Remove" variant="danger" compact onPress={() => removeItem(i.id)} />
                 )}
               </View>
             ))}
             {share && (
-              <Text style={styles.meta}>
+              <Text style={styles.share}>
                 Items {euro(share.itemsCents)} + delivery {euro(share.feeCents)} = {euro(share.totalCents)}
               </Text>
             )}
-          </View>
+          </Card>
         );
       })}
 
       {cart.status === "open" && (
-        <Button title="Add dishes" onPress={() => router.push({
+        <Button title="Add dishes" variant="secondary" onPress={() => router.push({
           pathname: "/restaurant/[id]",
           params: { id: cart.restaurant_id, groupId: cart.id },
         })} />
@@ -174,24 +189,24 @@ export default function Group() {
         <Button title="Lock cart and start payment" onPress={lock} disabled={shares.length === 0} />
       )}
       {cart.status === "open" && !isHost && (
-        <Text style={styles.meta}>Waiting for the host to lock the cart.</Text>
+        <Text style={text.muted}>Waiting for the host to lock the cart.</Text>
       )}
 
       {cart.status === "locked" && myShare && !hasPaid(me) && (
         <>
           <Button title={busy ? "Please wait..." : `Pay my share ${euro(myShare.totalCents)}`} onPress={pay} disabled={busy} />
           {sessionId && (
-            <>
-              <Text style={styles.meta}>
+            <Card style={styles.hint}>
+              <Text style={text.muted}>
                 Test card 4242 4242 4242 4242, any future date, any CVC. After paying, close the Stripe page and tap below.
               </Text>
-              <Button title="I've paid, confirm" onPress={confirmPaid} disabled={busy} />
-            </>
+              <Button title="I've paid, confirm" variant="secondary" onPress={confirmPaid} disabled={busy} />
+            </Card>
           )}
         </>
       )}
-      {cart.status === "locked" && !myShare && <Text style={styles.meta}>You have no dishes, so you do not pay.</Text>}
-      {cart.status === "locked" && hasPaid(me) && <Text style={styles.meta}>You paid. Waiting for the others.</Text>}
+      {cart.status === "locked" && !myShare && <Text style={text.muted}>You have no dishes, so you do not pay.</Text>}
+      {cart.status === "locked" && hasPaid(me) && <Text style={text.muted}>You paid. Waiting for the others.</Text>}
       {cart.status === "paid" && (
         <>
           <Text style={styles.done}>Everyone paid. The order is with the restaurant.</Text>
@@ -203,13 +218,13 @@ export default function Group() {
 }
 
 const styles = StyleSheet.create({
-  msg: { padding: 24 },
-  container: { padding: 24, gap: 12 },
-  title: { fontSize: 24, fontWeight: "700" },
-  code: { fontSize: 32, fontWeight: "800", letterSpacing: 6 },
-  meta: { color: "#666" },
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 4 },
-  name: { fontSize: 16, fontWeight: "700" },
-  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  done: { color: "#2e7d32", fontWeight: "700" },
+  msg: { padding: space.xl, color: colors.muted },
+  container: { padding: space.lg, gap: space.md, maxWidth: 560, width: "100%", alignSelf: "center" },
+  codeBox: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.lg, alignItems: "center", gap: 4 },
+  code: { fontSize: 36, fontWeight: "800", letterSpacing: 8, color: colors.primaryDark },
+  statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
+  share: { color: colors.muted, fontSize: 13, marginTop: space.xs },
+  hint: { gap: space.md },
+  done: { color: colors.primaryDark, fontWeight: "700", fontSize: 16 },
 });

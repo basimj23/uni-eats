@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Button, FlatList, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { FlatList, StyleSheet, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { MenuItemCard, finalPrice, type MenuItem } from "../../../components/MenuItemCard";
+import { Button, Card, Field, text } from "../../../components/ui";
+import { colors, space } from "../../../constants/theme";
 import { confirm, notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 import { useProfile } from "../../../lib/useProfile";
@@ -80,18 +82,21 @@ export default function Restaurant() {
 
   const header = (
     <View style={styles.filters}>
-      {!groupId && <Button title="Start a group order" onPress={startGroup} />}
-      <View style={styles.row}>
-        <Text style={styles.label}>Hide items that do not fit my profile</Text>
-        <Switch value={safeOnly} onValueChange={setSafeOnly} />
-      </View>
-      <View style={styles.row}>
-        <TextInput style={styles.input} placeholder="Min protein (g)" keyboardType="number-pad"
-          value={minProtein} onChangeText={setMinProtein} />
-        <TextInput style={styles.input} placeholder="Max calories" keyboardType="number-pad"
-          value={maxCalories} onChangeText={setMaxCalories} />
-      </View>
-      {hidden > 0 && <Text style={styles.hidden}>{hidden} item(s) hidden by your filters</Text>}
+      {!groupId && <Button title="Start a group order" variant="secondary" onPress={startGroup} />}
+      <Card>
+        <View style={styles.row}>
+          <Text style={[text.body, styles.label]}>Hide items that do not fit my profile</Text>
+          <Switch value={safeOnly} onValueChange={setSafeOnly}
+            trackColor={{ true: colors.primary, false: colors.border }} />
+        </View>
+        <View style={styles.row}>
+          <Field style={styles.input} placeholder="Min protein (g)" keyboardType="number-pad"
+            value={minProtein} onChangeText={setMinProtein} />
+          <Field style={styles.input} placeholder="Max calories" keyboardType="number-pad"
+            value={maxCalories} onChangeText={setMaxCalories} />
+        </View>
+        {hidden > 0 && <Text style={styles.hidden}>{hidden} item(s) hidden by your filters</Text>}
+      </Card>
     </View>
   );
 
@@ -111,16 +116,16 @@ export default function Restaurant() {
         }
       />
       {groupId && (
-        <View style={styles.cartBar}>
-          <Text style={styles.cartText}>{groupMsg || "Adding to the group order"}</Text>
-          <Button title="Back to group" onPress={() => router.back()} />
+        <View style={styles.bar}>
+          <Text style={[text.body, styles.barText]}>{groupMsg || "Adding to the group order"}</Text>
+          <Button title="Back to group" compact onPress={() => router.back()} />
         </View>
       )}
       {!groupId && count > 0 && (
-        <View style={styles.cartBar}>
-          <Text style={styles.cartText}>Cart: {count} item(s) · €{total.toFixed(2)}</Text>
-          <Button title="Clear" onPress={cart.clear} />
-          <Button title="Checkout" onPress={() => router.push("/checkout")} />
+        <View style={styles.bar}>
+          <Text style={[text.heading, styles.barText]}>{count} item(s) · €{total.toFixed(2)}</Text>
+          <Button title="Clear" variant="ghost" compact onPress={cart.clear} />
+          <Button title="Checkout" compact onPress={() => router.push("/checkout")} />
         </View>
       )}
     </View>
@@ -129,14 +134,22 @@ export default function Restaurant() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  cartBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 12, borderTopWidth: 1, borderColor: "#ddd" },
-  cartText: { fontWeight: "700" },
-  msg: { padding: 24 },
-  list: { padding: 16, gap: 12 },
-  filters: { gap: 8 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  label: { flex: 1, fontWeight: "600" },
-  input: { flex: 1, borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 10 },
-  hidden: { color: "#b26a00" },
-  disclaimer: { color: "#666", fontSize: 12, marginTop: 8 },
+  msg: { padding: space.xl, color: colors.muted },
+  list: { padding: space.lg, gap: space.md, maxWidth: 720, width: "100%", alignSelf: "center" },
+  filters: { gap: space.md },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  label: { flex: 1 },
+  input: { flex: 1 },
+  hidden: { color: colors.warn, fontSize: 13 },
+  disclaimer: { color: colors.muted, fontSize: 12, marginTop: space.sm },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    padding: space.md,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+  },
+  barText: { flex: 1 },
 });
