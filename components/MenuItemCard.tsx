@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Button, StyleSheet, Text, View } from "react-native";
 
 export type MenuItem = {
   id: string;
@@ -22,10 +22,15 @@ function discountActive(item: MenuItem) {
   return new Date().toTimeString().slice(0, 8) >= item.discount_starts_at;
 }
 
-export function MenuItemCard({ item }: { item: MenuItem }) {
+export function finalPrice(item: MenuItem) {
+  const price = Number(item.price);
+  return discountActive(item) ? price * (1 - item.discount_percent / 100) : price;
+}
+
+export function MenuItemCard({ item, onAdd }: { item: MenuItem; onAdd: () => void }) {
   const price = Number(item.price);
   const onSale = discountActive(item);
-  const final = onSale ? price * (1 - item.discount_percent / 100) : price;
+  const final = finalPrice(item);
 
   return (
     <View style={[styles.card, !item.is_available && styles.off]}>
@@ -44,6 +49,7 @@ export function MenuItemCard({ item }: { item: MenuItem }) {
       </Text>
       {item.diet_tags.length > 0 && <Text style={styles.tags}>{item.diet_tags.join(" · ")}</Text>}
       {item.allergens.length > 0 && <Text style={styles.allergens}>Contains: {item.allergens.join(", ")}</Text>}
+      <Button title="Add to cart" onPress={onAdd} disabled={!item.is_available} />
     </View>
   );
 }

@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
+import { useCartStore } from "../../store/cartStore";
 
 const queryClient = new QueryClient();
 
@@ -15,7 +16,13 @@ export default function RootLayout() {
       setSession(data.session);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (!s) {
+        queryClient.clear(); // don't leak one user's cached data to the next login
+        useCartStore.getState().clear();
+      }
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

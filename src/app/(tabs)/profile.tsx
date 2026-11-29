@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ALLERGENS, DIET_TAGS } from "../../../constants/diet";
 import { notify } from "../../../lib/notify";
@@ -24,6 +25,7 @@ function Chips({ options, value, onChange }: {
 }
 
 export default function Profile() {
+  const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [university, setUniversity] = useState("");
   const [diet, setDiet] = useState<string[]>([]);
@@ -60,6 +62,7 @@ export default function Profile() {
       daily_protein_target: protein ? parseInt(protein, 10) : null,
     }).eq("id", user.id);
     setBusy(false);
+    queryClient.invalidateQueries({ queryKey: ["profile"] }); // menus re-filter with the new choices
     notify(error ? "Save failed" : "Saved", error?.message);
   }
 
