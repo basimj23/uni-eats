@@ -2,6 +2,7 @@ import { Button, FlatList, Pressable, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ActiveOrders } from "../../../components/ActiveOrders";
+import { IntakeCard } from "../../../components/IntakeCard";
 import { supabase } from "../../../lib/supabase";
 
 type Restaurant = {
@@ -32,6 +33,7 @@ export default function Home() {
       contentContainerStyle={styles.list}
       ListHeaderComponent={
         <>
+          <IntakeCard />
           <ActiveOrders />
           <Button title="Join a group order" onPress={() => router.push("/group/join")} />
         </>

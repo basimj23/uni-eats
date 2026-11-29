@@ -42,7 +42,10 @@ export function ActiveOrders() {
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "orders", filter: `user_id=eq.${user.id}` },
-          () => queryClient.invalidateQueries({ queryKey: ["active-orders"] }),
+          () => {
+            queryClient.invalidateQueries({ queryKey: ["active-orders"] });
+            queryClient.invalidateQueries({ queryKey: ["intake"] }); // collected orders change today's intake
+          },
         )
         .subscribe();
     });

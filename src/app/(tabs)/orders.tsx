@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { Button, FlatList, StyleSheet, Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
 type Order = {
@@ -11,7 +12,8 @@ type Order = {
   order_type: string;
   created_at: string;
   restaurants: { name: string } | null;
-  order_items: { quantity: number; menu_items: { name: string } | null }[];
+  restaurant_id: string;
+  order_items: { menu_item_id: string; quantity: number; menu_items: { name: string } | null }[];
   ahead: number | null; // active orders in front of this one
 };
 
@@ -29,7 +31,7 @@ export default function Orders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, status, total, pickup_time, order_type, created_at, restaurants(name), order_items(quantity, menu_items(name))")
+        .select("id, status, total, pickup_time, order_type, created_at, restaurant_id, restaurants(name), order_items(menu_item_id, quantity, menu_items(name))")
         .order("created_at", { ascending: false });
       if (error) throw error;
       const orders = data as unknown as Omit<Order, "ahead">[];
@@ -64,6 +66,19 @@ export default function Orders() {
     };
   }, [queryClient]);
 
+  async function saveFavorite(o: Order) {
+    const first = o.order_items[0]?.menu_items?.name ?? "My order";
+    const more = o.order_items.length - 1;
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabase.from("favorites").insert({
+      user_id: user!.id,
+      restaurant_id: o.restaurant_id,
+      name: more > 0 ? `${first} + ${more} more` : first,
+      items: o.order_items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: i.quantity })),
+    });
+    notify(error ? "Could not save" : "Saved to favorites", error?.message);
+  }
+
   if (isLoading) return <Text style={styles.msg}>Loading...</Text>;
   if (error) return <Text style={styles.msg}>Error: {error.message}</Text>;
 
@@ -88,6 +103,7 @@ export default function Orders() {
                 : o.status.toUpperCase()}
             {o.ahead != null && ` · ${o.ahead} order(s) ahead of you`}
           </Text>
+          <Button title="Save as favorite" onPress={() => saveFavorite(o)} />
         </View>
       )}
     />
