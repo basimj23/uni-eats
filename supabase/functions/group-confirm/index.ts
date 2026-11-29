@@ -1,7 +1,7 @@
 import { adminClient, cors, json, stripe, userClient } from "../_shared/util.ts";
 
-// After a member pays: record their order (held back as 'awaiting_group') and mark them paid.
-// When every member with dishes has paid, all the held orders are released to the restaurant.
+// after a member pays: save their order as awaiting_group and mark them paid
+// once everyone with dishes has paid, release all the orders
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     if (meta.user_id !== user.id || !meta.group_cart_id) return json({ error: "Not your payment" }, 403);
     if (session.payment_status !== "paid") return json({ status: "unpaid" });
 
-    // Server-side writes: members cannot touch each other's orders or has_paid under RLS.
+    // service role writes, members can't edit each other's rows
     const admin = adminClient();
     const cartId = meta.group_cart_id;
     const feeCents = Number(meta.fee_cents);
@@ -33,9 +33,9 @@ Deno.serve(async (req) => {
       stripe_session_id: session.id,
     }).select("id").single();
 
-    if (error && error.code !== "23505") throw error; // 23505 = already recorded, confirming twice is fine
+    if (error && error.code !== "23505") throw error; // 23505 = already saved
     if (order) {
-      const lines = session.line_items.data; // same order as meta.items; a fee line (if any) comes last
+      const lines = session.line_items.data; // same order as meta.items, fee line last
       const rows = meta.items.split(",").map((pair: string, n: number) => {
         const [menu_item_id, quantity] = pair.split(":");
         return {
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     await admin.from("group_cart_members").update({ has_paid: true })
       .eq("group_cart_id", cartId).eq("user_id", user.id);
 
-    // Has everyone who ordered something paid?
+    // has everyone paid?
     const { data: items } = await admin.from("group_cart_items").select("user_id").eq("group_cart_id", cartId);
     const { data: paid } = await admin.from("group_cart_members")
       .select("user_id").eq("group_cart_id", cartId).eq("has_paid", true);

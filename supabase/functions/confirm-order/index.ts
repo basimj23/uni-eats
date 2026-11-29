@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
     if (session.metadata?.user_id !== user.id) return json({ error: "Not your payment" }, 403);
     if (session.payment_status !== "paid") return json({ status: "unpaid" });
 
-    // Tapping confirm twice must not create two orders.
+    // don't create a second order if confirm is tapped twice
     const existing = () =>
       db.from("orders").select("id").eq("stripe_session_id", session.id).maybeSingle();
     const found = await existing();
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const { data: order, error } = await db.from("orders").insert({
       user_id: user.id,
       restaurant_id: session.metadata.restaurant_id,
-      order_type: "pickup", // shortcut: pickup only, delivery comes with group carts
+      order_type: "pickup", // pickup only for now
       pickup_time: session.metadata.pickup_time,
       subtotal: total,
       total,
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
       throw error;
     }
 
-    // Stripe keeps line items in the order we sent them, matching metadata.items.
+    // stripe keeps line items in the order we sent them
     const lines = session.line_items.data;
     const rows = session.metadata.items.split(",").map((pair: string, n: number) => {
       const [menu_item_id, quantity] = pair.split(":");

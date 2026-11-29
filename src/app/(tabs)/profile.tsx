@@ -62,7 +62,7 @@ export default function Profile() {
       daily_protein_target: protein ? parseInt(protein, 10) : null,
     }).eq("id", user.id);
     setBusy(false);
-    queryClient.invalidateQueries({ queryKey: ["profile"] }); // menus re-filter with the new choices
+    queryClient.invalidateQueries({ queryKey: ["profile"] });
     notify(error ? "Save failed" : "Saved", error?.message);
   }
 

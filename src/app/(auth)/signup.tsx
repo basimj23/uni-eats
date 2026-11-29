@@ -15,7 +15,7 @@ export default function Signup() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: name } }, // the DB trigger copies this into profiles
+      options: { data: { full_name: name } }, // trigger copies this into profiles
     });
     setBusy(false);
     if (error) notify("Sign up failed", error.message);

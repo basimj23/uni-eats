@@ -12,11 +12,11 @@ export type MenuItem = {
   carbs_g: number | null;
   fat_g: number | null;
   discount_percent: number;
-  discount_starts_at: string | null; // Postgres time, "HH:MM:SS"
+  discount_starts_at: string | null; // time like 19:00:00
   is_available: boolean;
 };
 
-// "HH:MM:SS" strings compare correctly as text.
+// time strings compare fine as text
 function discountActive(item: MenuItem) {
   if (!item.discount_percent || !item.discount_starts_at) return false;
   return new Date().toTimeString().slice(0, 8) >= item.discount_starts_at;

@@ -14,7 +14,7 @@ type Order = {
   restaurants: { name: string } | null;
   restaurant_id: string;
   order_items: { menu_item_id: string; quantity: number; menu_items: { name: string } | null }[];
-  ahead: number | null; // active orders in front of this one
+  ahead: number | null; // orders ahead of this one
 };
 
 const ACTIVE = ["placed", "preparing"];
@@ -26,7 +26,7 @@ export default function Orders() {
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["orders"],
-    // The queue depends on other people's orders, which realtime can't show us, so poll too.
+    // other people's orders don't come through realtime, so poll as well
     refetchInterval: 15_000,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -45,9 +45,9 @@ export default function Orders() {
     },
   });
 
-  // Status changes (e.g. edited in the Supabase dashboard) appear without a refresh.
+  // refresh when the status changes
   useEffect(() => {
-    let cancelled = false; // the screen can unmount before getUser() resolves
+    let cancelled = false; // screen might close before this resolves
     let channel: ReturnType<typeof supabase.channel> | undefined;
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (cancelled || !user) return;
@@ -97,7 +97,7 @@ export default function Orders() {
           </Text>
           <Text style={[styles.status, o.status === "ready" && styles.ready]}>
             {o.status === "ready"
-              ? "Ready — come and collect!"
+              ? "Ready, come and collect!"
               : o.status === "awaiting_group"
                 ? "Waiting for the others to pay"
                 : o.status.toUpperCase()}

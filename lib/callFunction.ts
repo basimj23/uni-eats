@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-// Calls an Edge Function and surfaces the server's own error message.
+// calls an edge function, throws the server's error message
 export async function callFunction<T>(name: string, body: object): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {

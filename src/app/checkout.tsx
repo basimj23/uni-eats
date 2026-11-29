@@ -22,7 +22,7 @@ export default function Checkout() {
 
   async function pay() {
     setBusy(true);
-    // Browsers block popups opened after an await, so open the tab first on web.
+    // browsers block popups opened after an await, so open the tab first
     const tab = Platform.OS === "web" ? window.open("", "_blank") : null;
     try {
       const { url, session_id } = await callFunction<{ url: string; session_id: string }>(
@@ -68,7 +68,7 @@ export default function Checkout() {
     <ScrollView contentContainerStyle={styles.container}>
       {rows.map((l) => (
         <Text key={l.item.id}>
-          {l.qty} × {l.item.name} — €{(l.qty * l.price).toFixed(2)}
+          {l.qty} × {l.item.name}: €{(l.qty * l.price).toFixed(2)}
         </Text>
       ))}
       <Text style={styles.total}>Total: €{total.toFixed(2)}</Text>

@@ -1,4 +1,4 @@
-// Run: node utils/intake.test.mjs
+// run: node utils/intake.test.mjs
 import assert from "node:assert/strict";
 import { sumIntake } from "./intake.ts";
 

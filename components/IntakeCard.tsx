@@ -26,7 +26,7 @@ export function IntakeCard() {
     queryFn: async () => {
       const startOfToday = new Date();
       startOfToday.setHours(0, 0, 0, 0);
-      // shortcut: counts orders placed today that are collected/delivered, there is no "collected at" time yet.
+      // uses created_at, there's no collected-at column
       const { data, error } = await supabase
         .from("orders")
         .select("order_items(quantity, menu_items(calories, protein_g, carbs_g, fat_g))")

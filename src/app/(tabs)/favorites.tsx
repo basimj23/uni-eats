@@ -34,7 +34,7 @@ export default function Favorites() {
     },
   });
 
-  // One tap: rebuild the cart from the saved order (current prices, current availability), then go pay.
+  // rebuild the cart from the saved order, then go to checkout
   async function reorder(fav: Favorite) {
     const { data: menu, error } = await supabase.from("menu_items").select("*")
       .in("id", fav.items.map((i) => i.menu_item_id)).eq("is_available", true);
@@ -47,7 +47,7 @@ export default function Favorites() {
       if (!ok) return;
     }
 
-    // Your profile may have changed since you saved this order.
+    // profile might have changed since it was saved
     const issues = (menu as MenuItem[]).flatMap((m) =>
       conflicts(m, { allergens: profile?.allergens ?? [], dietTags: profile?.diet_tags ?? [] })
         .map((c) => `${m.name}: ${c}`));

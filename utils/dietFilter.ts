@@ -13,7 +13,7 @@ export type DietFilter = {
   maxCalories?: number;
 };
 
-// Human-readable reasons a dish clashes with a profile; empty = safe.
+// why a dish clashes with the profile, empty means it's fine
 export function conflicts(
   item: Pick<Item, "allergens" | "diet_tags">,
   profile: Pick<DietFilter, "allergens" | "dietTags">,
@@ -24,7 +24,7 @@ export function conflicts(
   ];
 }
 
-// An item with unknown (null) macros fails a macro filter that is set.
+// null macros fail a macro filter that's set
 export function matchesFilter(item: Item, f: DietFilter) {
   if (f.enabled && conflicts(item, f).length > 0) return false;
   if (f.minProtein != null && (item.protein_g ?? -1) < f.minProtein) return false;

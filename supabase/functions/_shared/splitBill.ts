@@ -1,20 +1,20 @@
-// Pure money logic shared by the app (to show the split) and the Edge Functions (to charge it).
-// Everything is in integer cents so nobody is ever charged a fraction of a cent.
+// money maths shared by the app and the edge functions
+// all integer cents
 
 export type Share = { userId: string; itemsCents: number; feeCents: number; totalCents: number };
 
 export function unitCents(
   price: number | string,
   discountPercent: number,
-  startsAt: string | null, // Postgres time, "HH:MM:SS"
-  nowTime: string, // "HH:MM:SS"
+  startsAt: string | null, // time like 19:00:00
+  nowTime: string,
 ) {
   const onSale = discountPercent > 0 && !!startsAt && nowTime >= startsAt;
   return Math.round(Number(price) * 100 * (onSale ? 1 - discountPercent / 100 : 1));
 }
 
-// Each person pays their own items + an equal share of the delivery fee.
-// Only people with items count as members of the split; leftover cents go to the first payers.
+// everyone pays their items plus an equal share of delivery
+// only people with items count, spare cents go to the first payers
 export function splitBill(itemsCentsByUser: Record<string, number>, deliveryFeeCents: number): Share[] {
   const ids = Object.keys(itemsCentsByUser).filter((id) => itemsCentsByUser[id] > 0).sort();
   if (ids.length === 0) return [];

@@ -11,19 +11,19 @@ export const json = (body: unknown, status = 200) =>
     headers: { ...cors, "Content-Type": "application/json" },
   });
 
-// Client that acts as the calling user, so row-level security still applies.
+// acts as the logged-in user so RLS still applies
 export function userClient(req: Request) {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
 }
 
-// Bypasses row-level security. Only use after you have verified who the caller is.
+// skips RLS, only use after checking who the caller is
 export function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 }
 
-// Minimal Stripe REST call (no SDK needed). The secret key only ever lives here.
+// plain Stripe REST call, the secret key stays on the server
 export async function stripe(path: string, params?: URLSearchParams) {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: params ? "POST" : "GET",

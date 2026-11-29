@@ -1,10 +1,10 @@
 import { cors, json, stripe, userClient } from "../_shared/util.ts";
 import { splitBill, unitCents } from "../_shared/splitBill.ts";
 
-// shortcut: discount start times are compared in one fixed timezone, make it per-restaurant if you go multi-city.
+// discount times are compared in this timezone
 const TZ = "Europe/Amsterdam";
 
-// Charges ONE member for their own share: their dishes + delivery fee split between everyone with dishes.
+// charges one member for their own share
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
 
     const { group_cart_id } = await req.json();
 
-    // Row-level security means non-members simply get "not found".
+    // RLS hides carts from non-members
     const { data: cart } = await db.from("group_carts")
       .select("id, status, restaurant_id, restaurants(delivery_fee)")
       .eq("id", group_cart_id).maybeSingle();
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     const mine = splitBill(centsByUser, feeCents).find((s) => s.userId === user.id);
     if (!mine) return json({ error: "Add at least one dish before paying" }, 400);
 
-    // Merge repeated adds of the same dish into one line.
+    // merge repeated adds of the same dish
     const dishes = new Map<string, { name: string; cents: number; qty: number }>();
     for (const r of rows.filter((r: any) => r.user_id === user.id)) {
       const d = dishes.get(r.menu_item_id) ?? { name: r.menu_items.name, cents: unit(r), qty: 0 };
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     const params = new URLSearchParams({
       mode: "payment",
-      success_url: "https://example.com/paid", // shortcut: no hosted return page, user taps "I've paid" in the app
+      success_url: "https://example.com/paid", // no return page, user taps "I've paid" in the app
       cancel_url: "https://example.com/cancelled",
       "metadata[user_id]": user.id,
       "metadata[group_cart_id]": cart.id,
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       params.set(`line_items[${n}][price_data][product_data][name]`, "Delivery (your share)");
       params.set(`line_items[${n}][quantity]`, "1");
     }
-    // shortcut: items ride in Stripe metadata (500 char limit, about 11 dishes).
+    // items go in stripe metadata (500 char limit)
     if (packed.join(",").length > 500) throw new Error("Too many different dishes for one payment");
     params.set("metadata[items]", packed.join(","));
 

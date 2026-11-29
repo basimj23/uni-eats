@@ -6,7 +6,7 @@ import { supabase } from "../lib/supabase";
 
 type Row = { id: string; status: string; restaurants: { name: string } | null };
 
-// Only orders that are still in progress are shown.
+// only orders that are still in progress
 const MESSAGE: Record<string, (restaurant: string) => string> = {
   awaiting_group: () => "Waiting for the others in your group to pay",
   placed: (r) => `Your order has been sent to ${r}`,
@@ -31,9 +31,9 @@ export function ActiveOrders() {
     },
   });
 
-  // Status changes (placed -> preparing -> ready) show up here without a refresh.
+  // live updates when the status changes
   useEffect(() => {
-    let cancelled = false; // the screen can unmount before getUser() resolves
+    let cancelled = false; // screen might close before this resolves
     let channel: ReturnType<typeof supabase.channel> | undefined;
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (cancelled || !user) return;
@@ -44,7 +44,7 @@ export function ActiveOrders() {
           { event: "*", schema: "public", table: "orders", filter: `user_id=eq.${user.id}` },
           () => {
             queryClient.invalidateQueries({ queryKey: ["active-orders"] });
-            queryClient.invalidateQueries({ queryKey: ["intake"] }); // collected orders change today's intake
+            queryClient.invalidateQueries({ queryKey: ["intake"] });
           },
         )
         .subscribe();

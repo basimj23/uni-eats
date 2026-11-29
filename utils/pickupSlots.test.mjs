@@ -1,4 +1,4 @@
-// Run: node utils/pickupSlots.test.mjs
+// run: node utils/pickupSlots.test.mjs
 import assert from "node:assert/strict";
 import { pickupSlots } from "./pickupSlots.ts";
 

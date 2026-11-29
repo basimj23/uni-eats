@@ -5,12 +5,12 @@ export type CartLine = { item: MenuItem; price: number; qty: number };
 
 type CartState = {
   restaurantId: string | null;
-  lines: Record<string, CartLine>; // keyed by menu item id
+  lines: Record<string, CartLine>;
   add: (item: MenuItem, price: number, restaurantId: string, qty?: number) => void;
   clear: () => void;
 };
 
-// One restaurant per cart: adding from another restaurant starts a fresh cart.
+// one restaurant per cart
 export const useCartStore = create<CartState>((set) => ({
   restaurantId: null,
   lines: {},

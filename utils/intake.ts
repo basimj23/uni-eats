@@ -10,7 +10,7 @@ type Row = {
 
 export type Intake = { calories: number; protein: number; carbs: number; fat: number };
 
-// Unknown (null) macros count as 0, so the total never overstates what was eaten.
+// null macros count as 0 so we never overstate intake
 export function sumIntake(rows: Row[]): Intake {
   const total = { calories: 0, protein: 0, carbs: 0, fat: 0 };
   for (const { quantity, menu_items: m } of rows) {

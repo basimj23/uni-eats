@@ -1,4 +1,4 @@
-// Run: node utils/dietFilter.test.mjs
+// run: node utils/dietFilter.test.mjs
 import assert from "node:assert/strict";
 import { conflicts, matchesFilter } from "./dietFilter.ts";
 

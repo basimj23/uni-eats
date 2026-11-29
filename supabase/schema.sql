@@ -1,4 +1,4 @@
--- ========== PROFILES (one per student) ==========
+-- profiles (one per student)
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text,
@@ -10,7 +10,7 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
--- ========== RESTAURANTS ==========
+-- restaurants
 create table public.restaurants (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -24,7 +24,7 @@ create table public.restaurants (
   created_at timestamptz not null default now()
 );
 
--- ========== MENU ITEMS (with macros + allergens + discounts) ==========
+-- menu items (with macros + allergens + discounts)
 create table public.menu_items (
   id uuid primary key default gen_random_uuid(),
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
@@ -43,7 +43,7 @@ create table public.menu_items (
   image_url text
 );
 
--- ========== GROUP CARTS ==========
+-- group carts
 create table public.group_carts (
   id uuid primary key default gen_random_uuid(),
   host_id uuid not null references public.profiles(id),
@@ -69,7 +69,7 @@ create table public.group_cart_items (
   quantity int not null default 1 check (quantity > 0)
 );
 
--- ========== ORDERS ==========
+-- orders
 create table public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id),
@@ -94,7 +94,7 @@ create table public.order_items (
   unit_price numeric(6,2) not null
 );
 
--- ========== FAVORITES ==========
+-- favorites
 create table public.favorites (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -104,7 +104,7 @@ create table public.favorites (
   created_at timestamptz not null default now()
 );
 
--- ========== AUTO-CREATE A PROFILE WHEN SOMEONE SIGNS UP ==========
+-- auto-create a profile when someone signs up
 create function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -119,7 +119,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
-  -- Turn on security for every table
+  -- turn on RLS for every table
 alter table public.profiles           enable row level security;
 alter table public.restaurants        enable row level security;
 alter table public.menu_items         enable row level security;
@@ -130,7 +130,7 @@ alter table public.orders             enable row level security;
 alter table public.order_items        enable row level security;
 alter table public.favorites          enable row level security;
 
--- Helper: is the current user in this group cart?
+-- is the current user in this group cart
 create function public.is_group_member(cart uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -140,26 +140,26 @@ as $$
   );
 $$;
 
--- Profiles: only your own
+-- profiles: own row only
 create policy "read own profile"   on public.profiles for select using (id = auth.uid());
 create policy "update own profile" on public.profiles for update using (id = auth.uid());
 
--- Restaurants & menus: anyone can browse
+-- restaurants and menus: public
 create policy "browse restaurants" on public.restaurants for select to anon, authenticated using (true);
 create policy "browse menu items"  on public.menu_items  for select to anon, authenticated using (true);
 
--- Group carts: logged-in users can look one up (to join by code); only the host can create/change it
+-- group carts (replaced further down)
 create policy "find group carts"  on public.group_carts for select to authenticated using (true);
 create policy "host creates cart" on public.group_carts for insert with check (host_id = auth.uid());
 create policy "host updates cart" on public.group_carts for update using (host_id = auth.uid());
 
--- Group members
+-- group members
 create policy "see members of my carts" on public.group_cart_members
   for select using (public.is_group_member(group_cart_id));
 create policy "join a cart myself" on public.group_cart_members
   for insert with check (user_id = auth.uid());
 
--- Group items: members see everything; you add/remove only your own
+-- group items: members see all, you only add/remove your own
 create policy "see items in my carts" on public.group_cart_items
   for select using (public.is_group_member(group_cart_id));
 create policy "add my items" on public.group_cart_items
@@ -167,7 +167,7 @@ create policy "add my items" on public.group_cart_items
 create policy "remove my items" on public.group_cart_items
   for delete using (user_id = auth.uid());
 
--- Orders: only your own
+-- orders: own only
 create policy "read own orders"   on public.orders for select using (user_id = auth.uid());
 create policy "create own orders" on public.orders for insert with check (user_id = auth.uid());
 
@@ -176,11 +176,11 @@ create policy "read own order items" on public.order_items for select
 create policy "add own order items" on public.order_items for insert
   with check (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
 
--- Favorites: only your own
+-- favorites: own only
 create policy "manage own favorites" on public.favorites for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Live updates for queue status + group carts
+-- realtime
 alter publication supabase_realtime add table public.orders, public.group_cart_items;
 
 
@@ -201,12 +201,12 @@ from (values
 ) as v(restaurant, name, price, allergens, diet_tags, calories, protein, carbs, fat)
 join public.restaurants r on r.name = v.restaurant;
 
--- A closing-time discount to test with: 40% off from 19:00
+-- test discount: 40% off from 19:00
 update public.menu_items set discount_percent = 40, discount_starts_at = '19:00'
 where name = 'Falafel Power Bowl';
 
--- Table privileges: new Supabase projects don't grant these automatically.
--- RLS policies above still decide which rows each role can touch.
+-- grants: new supabase projects don't give these by default
+-- RLS still decides which rows
 grant usage on schema public to anon, authenticated;
 grant select on public.restaurants, public.menu_items to anon, authenticated;
 grant select, insert, update, delete on
@@ -215,12 +215,12 @@ grant select, insert, update, delete on
   to authenticated;
 
 
--- Checkout: one order per paid Stripe Checkout Session (also makes confirming twice harmless).
+-- one order per Stripe checkout session, confirming twice does nothing
 alter table public.orders add column if not exists stripe_session_id text unique;
 
 
--- Live queue: how many active orders at the same restaurant are ahead of mine.
--- security definer because RLS hides other people's orders; it only returns a count.
+-- how many active orders at the same restaurant are ahead of mine
+-- security definer since RLS hides other people's orders, it only returns a count
 create or replace function public.orders_ahead(o uuid)
 returns int language sql stable security definer set search_path = ''
 as $$
@@ -236,15 +236,15 @@ revoke execute on function public.orders_ahead(uuid) from public, anon;
 grant execute on function public.orders_ahead(uuid) to authenticated;
 
 
--- ========== GROUP ORDERS (milestone 7) ==========
+-- group orders
 
--- Orders of a group wait here until everyone has paid, then flip to 'placed'.
+-- group orders wait as awaiting_group until everyone has paid
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
   check (status in ('awaiting_group', 'placed', 'preparing', 'ready', 'collected', 'delivered', 'cancelled'));
 
--- Carts are no longer browsable: you only see carts you host or belong to.
--- Creating and joining go through the functions below so join codes cannot be enumerated.
+-- carts can't be listed any more, you only see ones you host or joined
+-- create/join go through the functions below so codes can't be guessed
 drop policy if exists "find group carts" on public.group_carts;
 drop policy if exists "host creates cart" on public.group_carts;
 drop policy if exists "join a cart myself" on public.group_cart_members;
@@ -252,7 +252,7 @@ drop policy if exists "see my carts" on public.group_carts;
 create policy "see my carts" on public.group_carts
   for select using (host_id = auth.uid() or public.is_group_member(id));
 
--- Items can only change while the cart is open (the host locks it before payment).
+-- items only change while the cart is open
 drop policy if exists "add my items" on public.group_cart_items;
 drop policy if exists "remove my items" on public.group_cart_items;
 create policy "add my items" on public.group_cart_items
@@ -304,11 +304,11 @@ $$;
 revoke execute on function public.create_group_cart(uuid), public.join_group_cart(text) from public, anon;
 grant execute on function public.create_group_cart(uuid), public.join_group_cart(text) to authenticated;
 
--- Live updates when people join, add dishes, or the host locks the cart.
+-- realtime for joins, items and locking
 alter publication supabase_realtime add table public.group_cart_members, public.group_carts;
 
 
--- The server role used by Edge Functions (service_role) needs table privileges too.
+-- service_role (edge functions) needs table grants too
 grant select, insert, update, delete on
   public.orders, public.order_items, public.group_carts,
   public.group_cart_members, public.group_cart_items

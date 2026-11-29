@@ -1,4 +1,4 @@
-// The 14 allergens restaurants in the EU must declare
+// EU 14 allergens
 export const ALLERGENS = [
   "gluten",
   "crustaceans",

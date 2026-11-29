@@ -19,7 +19,7 @@ export default function RootLayout() {
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       if (!s) {
-        queryClient.clear(); // don't leak one user's cached data to the next login
+        queryClient.clear(); // don't keep the last user's data around
         useCartStore.getState().clear();
       }
     });

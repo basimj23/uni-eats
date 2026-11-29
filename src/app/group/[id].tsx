@@ -54,7 +54,7 @@ export default function Group() {
     },
   });
 
-  // Everyone's screen updates live when people join, add dishes, or the host locks the cart.
+  // live updates
   useEffect(() => {
     const channel = supabase.channel(`group-${id}`);
     for (const table of ["group_cart_items", "group_cart_members", "group_carts"]) {
@@ -97,7 +97,7 @@ export default function Group() {
 
   async function pay() {
     setBusy(true);
-    // Browsers block popups opened after an await, so open the tab first on web.
+    // browsers block popups opened after an await, so open the tab first
     const tab = Platform.OS === "web" ? window.open("", "_blank") : null;
     try {
       const r = await callFunction<{ url: string; session_id: string }>("group-checkout", { group_cart_id: id });

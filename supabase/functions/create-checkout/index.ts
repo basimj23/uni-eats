@@ -1,6 +1,6 @@
 import { cors, json, stripe, userClient } from "../_shared/util.ts";
 
-// shortcut: discount start times are compared in one fixed timezone, make it per-restaurant if you go multi-city.
+// discount times are compared in this timezone
 const TZ = "Europe/Amsterdam";
 
 type CartItem = { menu_item_id: string; quantity: number };
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
       return json({ error: "Invalid cart" }, 400);
     }
 
-    // Prices come from the database, never from the app.
+    // prices come from the db, not the app
     const { data: menu, error } = await db.from("menu_items").select("*")
       .eq("restaurant_id", restaurant_id)
       .eq("is_available", true)
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     const now = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hourCycle: "h23" });
     const params = new URLSearchParams({
       mode: "payment",
-      success_url: "https://example.com/paid", // shortcut: no hosted return page, user taps "I've paid" in the app
+      success_url: "https://example.com/paid", // no return page, user taps "I've paid" in the app
       cancel_url: "https://example.com/cancelled",
       "metadata[user_id]": user.id,
       "metadata[restaurant_id]": restaurant_id,
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
       meta.push(`${m.id}:${it.quantity}`);
     });
 
-    // shortcut: items ride in Stripe metadata (500 char limit, about 11 dishes), store a pending order instead if carts get bigger.
+    // items go in stripe metadata (500 char limit, about 11 dishes)
     const packed = meta.join(",");
     if (packed.length > 500) throw new Error("Cart too large for one checkout");
     params.set("metadata[items]", packed);

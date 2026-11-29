@@ -12,7 +12,7 @@ import { conflicts, matchesFilter } from "../../../utils/dietFilter";
 const toNum = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? undefined : Number(s));
 
 export default function Restaurant() {
-  // groupId is set when we came from a group order: "Add" then goes into the shared cart.
+  // groupId is set when we come from a group order
   const { id, groupId } = useLocalSearchParams<{ id: string; groupId?: string }>();
   const [groupMsg, setGroupMsg] = useState("");
   const { data: profile, isLoading: profileLoading } = useProfile();
@@ -32,7 +32,7 @@ export default function Restaurant() {
     },
   });
 
-  // Wait for the profile so unsafe dishes never flash before filtering.
+  // wait for the profile so unsafe dishes don't flash up
   if (isLoading || profileLoading) return <Text style={styles.msg}>Loading...</Text>;
   if (error) return <Text style={styles.msg}>Error: {error.message}</Text>;
 
@@ -52,7 +52,7 @@ export default function Restaurant() {
       const ok = await confirm("Start a new cart?", "Your cart has items from another restaurant. Replace it?", "Replace");
       if (!ok) return;
     }
-    // Matters most when the filter is off or in a group cart, but always checked.
+    // always check, matters most with the filter off or in a group cart
     const issues = conflicts(item, { allergens: profile?.allergens ?? [], dietTags: profile?.diet_tags ?? [] });
     if (issues.length > 0) {
       const ok = await confirm("⚠️ Dietary warning", `${issues.join("\n")}\n\nAdd anyway?`, "Add anyway");

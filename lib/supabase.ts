@@ -5,9 +5,9 @@ import { AppState, Platform } from "react-native";
 
 const isWeb = Platform.OS === "web" && typeof window !== "undefined";
 
-// Web: every browser tab keeps its own login, so two accounts can run side by side while testing.
-// A unique storage key per tab also stops Supabase from syncing logins between tabs.
-// shortcut: closing a tab logs it out, switch back to the default storage for a real web release.
+// on web each tab gets its own login so I can test two accounts side by side
+// separate storage key per tab, otherwise supabase syncs them
+// downside: closing the tab logs you out
 function tabStorageKey() {
   let id = window.sessionStorage.getItem("uni-eats-tab");
   if (!id) {
@@ -31,7 +31,7 @@ export const supabase = createClient(
   },
 );
 
-// Refresh tokens only while the app is in the foreground.
+// only refresh the token while the app is open
 AppState.addEventListener("change", (state) => {
   if (state === "active") supabase.auth.startAutoRefresh();
   else supabase.auth.stopAutoRefresh();
