@@ -45,9 +45,10 @@ export default function Orders() {
 
   // Status changes (e.g. edited in the Supabase dashboard) appear without a refresh.
   useEffect(() => {
+    let cancelled = false; // the screen can unmount before getUser() resolves
     let channel: ReturnType<typeof supabase.channel> | undefined;
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
+      if (cancelled || !user) return;
       channel = supabase
         .channel(`orders-${user.id}`)
         .on(
@@ -58,6 +59,7 @@ export default function Orders() {
         .subscribe();
     });
     return () => {
+      cancelled = true;
       if (channel) supabase.removeChannel(channel);
     };
   }, [queryClient]);

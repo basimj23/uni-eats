@@ -33,9 +33,10 @@ export function ActiveOrders() {
 
   // Status changes (placed -> preparing -> ready) show up here without a refresh.
   useEffect(() => {
+    let cancelled = false; // the screen can unmount before getUser() resolves
     let channel: ReturnType<typeof supabase.channel> | undefined;
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
+      if (cancelled || !user) return;
       channel = supabase
         .channel(`active-orders-${user.id}`)
         .on(
@@ -46,6 +47,7 @@ export function ActiveOrders() {
         .subscribe();
     });
     return () => {
+      cancelled = true;
       if (channel) supabase.removeChannel(channel);
     };
   }, [queryClient]);
