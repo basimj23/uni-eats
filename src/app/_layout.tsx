@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
+
+const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
@@ -23,16 +26,18 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     if (!session && !inAuth) router.replace("/login");
-    else if (session && inAuth) router.replace("/");
+    else if (session && inAuth) router.replace("/(tabs)/index");
   }, [ready, session, inAuth, router]);
 
   if (!ready) return null;
 
   return (
-    <Stack>
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="index" options={{ title: "Uni Eats" }} />
-      <Stack.Screen name="profile" options={{ title: "Dietary profile" }} />
-    </Stack>
+    <QueryClientProvider client={queryClient}>
+      <Stack>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="restaurant/[id]" options={{ title: "Menu" }} />
+      </Stack>
+    </QueryClientProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { Button, StyleSheet, Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
+import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
 export default function Signup() {
@@ -17,8 +18,8 @@ export default function Signup() {
       options: { data: { full_name: name } }, // the DB trigger copies this into profiles
     });
     setBusy(false);
-    if (error) Alert.alert("Sign up failed", error.message);
-    else if (!data.session) Alert.alert("Check your email", "Confirm your address, then log in.");
+    if (error) notify("Sign up failed", error.message);
+    else if (!data.session) notify("Check your email", "Confirm your address, then log in.");
   }
 
   return (

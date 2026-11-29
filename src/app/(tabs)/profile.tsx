@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ALLERGENS, DIET_TAGS } from "../../constants/diet";
-import { supabase } from "../../lib/supabase";
+import { Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ALLERGENS, DIET_TAGS } from "../../../constants/diet";
+import { notify } from "../../../lib/notify";
+import { supabase } from "../../../lib/supabase";
 
 function Chips({ options, value, onChange }: {
   options: readonly string[];
@@ -59,7 +60,7 @@ export default function Profile() {
       daily_protein_target: protein ? parseInt(protein, 10) : null,
     }).eq("id", user.id);
     setBusy(false);
-    Alert.alert(error ? "Save failed" : "Saved", error?.message);
+    notify(error ? "Save failed" : "Saved", error?.message);
   }
 
   return (
@@ -77,6 +78,7 @@ export default function Profile() {
       <Text style={styles.label}>Daily protein target (g)</Text>
       <TextInput style={styles.input} keyboardType="number-pad" value={protein} onChangeText={setProtein} />
       <Button title={busy ? "Saving..." : "Save"} onPress={save} disabled={busy} />
+      <Button title="Log out" color="#c0392b" onPress={() => supabase.auth.signOut()} />
     </ScrollView>
   );
 }

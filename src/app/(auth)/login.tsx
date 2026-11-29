@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { Button, StyleSheet, Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
+import { notify } from "../../../lib/notify";
 import { supabase } from "../../../lib/supabase";
 
 export default function Login() {
@@ -12,7 +13,7 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) Alert.alert("Login failed", error.message);
+    if (error) notify("Login failed", error.message);
   }
 
   return (
