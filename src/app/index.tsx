@@ -1,31 +1,18 @@
-import { useEffect, useState } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import { Button, StyleSheet, View } from "react-native";
+import { Link } from "expo-router";
 import { supabase } from "../../lib/supabase";
 
-// Temporary connection test (milestone 0): replace with the real home screen.
+// Temporary home: milestone 2 replaces this with the restaurant list.
 export default function Index() {
-  const [text, setText] = useState("Loading...");
-
-  useEffect(() => {
-    supabase
-      .from("restaurants")
-      .select("name")
-      .then(({ data, error }) =>
-        setText(error ? `Error: ${error.message}` : data.map((r) => r.name).join("\n") || "No rows"),
-      );
-  }, []);
-
   return (
     <View style={styles.container}>
-      <Text>{text}</Text>
+      <Link href="/profile" style={styles.link}>Edit dietary profile</Link>
+      <Button title="Log out" onPress={() => supabase.auth.signOut()} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  container: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
+  link: { fontSize: 18, color: "#208AEF" },
 });
