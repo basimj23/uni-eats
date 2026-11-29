@@ -1,0 +1,98 @@
+import { useEffect } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "../../../lib/supabase";
+
+type Order = {
+  id: string;
+  status: string;
+  total: number | string;
+  pickup_time: string | null;
+  created_at: string;
+  restaurants: { name: string } | null;
+  order_items: { quantity: number; menu_items: { name: string } | null }[];
+  ahead: number | null; // active orders in front of this one
+};
+
+const ACTIVE = ["placed", "preparing"];
+const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+export default function Orders() {
+  const queryClient = useQueryClient();
+
+  const { data, error, isLoading } = useQuery({
+    queryKey: ["orders"],
+    // The queue depends on other people's orders, which realtime can't show us, so poll too.
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("id, status, total, pickup_time, created_at, restaurants(name), order_items(quantity, menu_items(name))")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const orders = data as unknown as Omit<Order, "ahead">[];
+      return Promise.all(
+        orders.map(async (o): Promise<Order> => {
+          if (!ACTIVE.includes(o.status)) return { ...o, ahead: null };
+          const { data: ahead } = await supabase.rpc("orders_ahead", { o: o.id });
+          return { ...o, ahead: typeof ahead === "number" ? ahead : null };
+        }),
+      );
+    },
+  });
+
+  // Status changes (e.g. edited in the Supabase dashboard) appear without a refresh.
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
+      channel = supabase
+        .channel(`orders-${user.id}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "orders", filter: `user_id=eq.${user.id}` },
+          () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+        )
+        .subscribe();
+    });
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  if (isLoading) return <Text style={styles.msg}>Loading...</Text>;
+  if (error) return <Text style={styles.msg}>Error: {error.message}</Text>;
+
+  return (
+    <FlatList
+      contentContainerStyle={styles.list}
+      data={data}
+      keyExtractor={(o) => o.id}
+      ListEmptyComponent={<Text style={styles.msg}>No orders yet.</Text>}
+      renderItem={({ item: o }) => (
+        <View style={styles.card}>
+          <Text style={styles.name}>{o.restaurants?.name ?? "Restaurant"}</Text>
+          <Text>{o.order_items.map((i) => `${i.quantity} × ${i.menu_items?.name ?? "item"}`).join(", ")}</Text>
+          <Text style={styles.meta}>
+            Pickup {o.pickup_time ? time(o.pickup_time) : "ASAP"} · €{Number(o.total).toFixed(2)}
+          </Text>
+          <Text style={[styles.status, o.status === "ready" && styles.ready]}>
+            {o.status === "ready" ? "Ready — come and collect!" : o.status.toUpperCase()}
+            {o.ahead != null && ` · ${o.ahead} order(s) ahead of you`}
+          </Text>
+        </View>
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  msg: { padding: 24 },
+  list: { padding: 16, gap: 12 },
+  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 16, gap: 4 },
+  name: { fontSize: 18, fontWeight: "700" },
+  meta: { color: "#666" },
+  status: { fontWeight: "700", marginTop: 4 },
+  ready: { color: "#2e7d32" },
+});

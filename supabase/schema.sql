@@ -217,3 +217,20 @@ grant select, insert, update, delete on
 
 -- Checkout: one order per paid Stripe Checkout Session (also makes confirming twice harmless).
 alter table public.orders add column if not exists stripe_session_id text unique;
+
+
+-- Live queue: how many active orders at the same restaurant are ahead of mine.
+-- security definer because RLS hides other people's orders; it only returns a count.
+create or replace function public.orders_ahead(o uuid)
+returns int language sql stable security definer set search_path = ''
+as $$
+  select count(*)::int
+  from public.orders me
+  join public.orders a on a.restaurant_id = me.restaurant_id and a.id <> me.id
+  where me.id = o and me.user_id = auth.uid()
+    and a.status in ('placed', 'preparing')
+    and (coalesce(a.pickup_time, a.created_at), a.created_at)
+      < (coalesce(me.pickup_time, me.created_at), me.created_at)
+$$;
+revoke execute on function public.orders_ahead(uuid) from public, anon;
+grant execute on function public.orders_ahead(uuid) to authenticated;

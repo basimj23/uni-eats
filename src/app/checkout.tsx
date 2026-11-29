@@ -1,16 +1,21 @@
 import { useState } from "react";
-import { Button, Platform, ScrollView, StyleSheet, Text } from "react-native";
+import { Button, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { callFunction } from "../../lib/callFunction";
 import { notify } from "../../lib/notify";
 import { useCartStore } from "../../store/cartStore";
+import { pickupSlots } from "../../utils/pickupSlots";
+
+const fmt = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 export default function Checkout() {
   const router = useRouter();
   const { restaurantId, lines, clear } = useCartStore();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [slots] = useState(() => pickupSlots());
+  const [slot, setSlot] = useState<Date | null>(null);
 
   const rows = Object.values(lines);
   const total = rows.reduce((n, l) => n + l.qty * l.price, 0);
@@ -24,6 +29,7 @@ export default function Checkout() {
         "create-checkout",
         {
           restaurant_id: restaurantId,
+          pickup_time: slot?.toISOString(),
           items: rows.map((l) => ({ menu_item_id: l.item.id, quantity: l.qty })),
         },
       );
@@ -45,7 +51,7 @@ export default function Checkout() {
       if (r.status === "paid") {
         clear();
         notify("Order placed", "Thank you!");
-        router.replace("/(tabs)/index");
+        router.replace("/(tabs)/orders");
       } else {
         notify("Not paid yet", "Finish paying on the Stripe page, then tap again.");
       }
@@ -66,7 +72,16 @@ export default function Checkout() {
         </Text>
       ))}
       <Text style={styles.total}>Total: €{total.toFixed(2)}</Text>
-      <Button title={busy ? "Please wait..." : "Pay with Stripe"} onPress={pay} disabled={busy} />
+      <Text style={styles.label}>Pickup time</Text>
+      <View style={styles.row}>
+        {slots.map((s) => (
+          <Pressable key={s.getTime()} onPress={() => setSlot(s)}
+            style={[styles.chip, slot?.getTime() === s.getTime() && styles.chipOn]}>
+            <Text style={slot?.getTime() === s.getTime() && styles.chipTextOn}>{fmt(s)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Button title={busy ? "Please wait..." : "Pay with Stripe"} onPress={pay} disabled={busy || !slot} />
       {sessionId && (
         <>
           <Text style={styles.hint}>
@@ -85,4 +100,9 @@ const styles = StyleSheet.create({
   container: { padding: 24, gap: 12 },
   total: { fontSize: 20, fontWeight: "700", marginVertical: 8 },
   hint: { color: "#666" },
+  label: { fontWeight: "600" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { borderWidth: 1, borderColor: "#ccc", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  chipOn: { backgroundColor: "#208AEF", borderColor: "#208AEF" },
+  chipTextOn: { color: "#fff" },
 });

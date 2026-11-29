@@ -24,7 +24,8 @@ Deno.serve(async (req) => {
     const { data: order, error } = await db.from("orders").insert({
       user_id: user.id,
       restaurant_id: session.metadata.restaurant_id,
-      order_type: "pickup", // shortcut: pickup only until the pre-order milestone
+      order_type: "pickup", // shortcut: pickup only, delivery comes with group carts
+      pickup_time: session.metadata.pickup_time,
       subtotal: total,
       total,
       stripe_session_id: session.id,

@@ -12,10 +12,15 @@ Deno.serve(async (req) => {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return json({ error: "Not logged in" }, 401);
 
-    const { restaurant_id, items } = (await req.json()) as {
+    const { restaurant_id, items, pickup_time } = (await req.json()) as {
       restaurant_id: string;
       items: CartItem[];
+      pickup_time: string;
     };
+    const pickup = new Date(pickup_time);
+    if (isNaN(pickup.getTime()) || pickup.getTime() < Date.now()) {
+      return json({ error: "Pick a pickup time in the future" }, 400);
+    }
     if (!restaurant_id || !Array.isArray(items) || items.length === 0 ||
         items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1)) {
       return json({ error: "Invalid cart" }, 400);
@@ -35,6 +40,7 @@ Deno.serve(async (req) => {
       cancel_url: "https://example.com/cancelled",
       "metadata[user_id]": user.id,
       "metadata[restaurant_id]": restaurant_id,
+      "metadata[pickup_time]": pickup.toISOString(),
     });
     const meta: string[] = [];
 

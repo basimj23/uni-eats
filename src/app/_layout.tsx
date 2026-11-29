@@ -33,7 +33,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     if (!session && !inAuth) router.replace("/login");
-    else if (session && inAuth) router.replace("/(tabs)/index");
+    else if (session && inAuth) router.replace("/(tabs)");
   }, [ready, session, inAuth, router]);
 
   if (!ready) return null;
